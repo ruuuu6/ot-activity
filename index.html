@@ -31,7 +31,7 @@
     };
   </script>
   <style>
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       background-color: #FAF7F2;
       color: #2B303A;
@@ -309,7 +309,6 @@
             class="w-full px-3 py-2 rounded-xl border border-clay focus:outline-none focus:ring-2 focus:ring-sage/40"></textarea>
         </div>
 
-        <!-- 活動多張照片（例如：桌遊名稱、內容物、玩法照片） -->
         <div class="bg-cream rounded-2xl p-3.5 border border-clay/70 space-y-2.5">
           <div class="flex items-center justify-between">
             <label class="font-bold text-slateInk">📷 活動照片縮圖（可多張：例如名稱、內容物、玩法）</label>
@@ -321,7 +320,6 @@
           <div id="photosEditorList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <!-- 延伸玩法／桌遊玩法 1、2、3+ 與各自 Setting 照片 -->
         <div class="bg-warm/60 rounded-2xl p-3.5 border border-clay/80 space-y-3">
           <div class="flex items-center justify-between">
             <div>
@@ -565,99 +563,88 @@
           },
           {
             id: 'v-bg-2',
-            name: '玩法 2：標準原版規則',
-            note: '依桌遊說明書進行完整回合，練習策略思考與情緒管理。',
+            name: '玩法 2：標準規則版',
+            note: '依原桌遊規則進行，加入口語提示或視覺等待卡。',
             settingPhotos: []
           },
           {
             id: 'v-bg-3',
-            name: '玩法 3：合作／自訂挑戰規則',
-            note: '改成全體合作達成目標或加入動作任務，提升團體凝聚力。',
+            name: '玩法 3：進階合作／加碼任務版',
+            note: '結合敘事造句、合作得分或情緒表達任務。',
             settingPhotos: []
           }
         ]
       },
       {
-        id: 'act-sensory-circuit',
+        id: 'act-sensory-slope',
         title: '斜坡滾筒＋河道平衡闖關 Setting',
         domain: 'sensory',
         subcat: '跨區闖關',
         age: '3-6歲',
-        tags: ['滾筒', '河道平衡板', '前庭覺', '本體覺'],
-        goal: '提供前庭與本體覺輸入，訓練身體控制、平衡反應與動作計畫。',
+        tags: ['斜坡', '滾筒', '平衡石', '前庭覺', '本體覺'],
+        goal: '整合前庭輸入、本體覺承重與動作計畫，完成起點到終點闖關。',
         photos: [],
         variants: [
           {
-            id: 'v-sn-1',
-            name: '玩法 1：俯臥滾筒過山洞取物',
-            note: '趴在滾筒上往前推進拿取前方目標物，再走河道平衡板回到起點。',
+            id: 'v-ss-1',
+            name: '玩法 1：趴滑斜坡 → 踩石過河 → 投球',
+            note: '注意頭部控制與落地緩衝，可依能力調整河道間距。',
             settingPhotos: []
           }
         ]
       }
     ];
 
-    // 內建感統器材 SVG 圖示
-    const BUILTIN_ITEMS = [
-      { id: 'tire', name: '輪胎', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="32" fill="#374151" stroke="#1F2937" stroke-width="4"/><circle cx="40" cy="40" r="15" fill="#FAF7F2" stroke="#1F2937" stroke-width="3"/><path d="M40 8v14M40 58v14M8 40h14M58 40h14M17 17l10 10M53 53l10 10M63 17L53 27M27 53L17 63" stroke="#4B5563" stroke-width="3"/></svg>` },
-      { id: 'balance_board', name: '平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M12 46 Q40 28 68 46 L64 54 Q40 38 16 54 Z" fill="#D99B66" stroke="#8C5828" stroke-width="3"/><ellipse cx="40" cy="54" rx="18" ry="5" fill="#9CA3AF"/></svg>` },
-      { id: 'roller_wood', name: '原色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="12" y="22" width="56" height="36" rx="14" fill="#E0A96D" stroke="#8C5A2B" stroke-width="3"/><ellipse cx="64" cy="40" rx="6" ry="18" fill="#C68B59" stroke="#8C5A2B" stroke-width="2.5"/></svg>` },
-      { id: 'roller_brown', name: '咖啡滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="12" y="22" width="56" height="36" rx="14" fill="#6F4E37" stroke="#3E2723" stroke-width="3"/><ellipse cx="64" cy="40" rx="6" ry="18" fill="#5D4037" stroke="#3E2723" stroke-width="2.5"/></svg>` },
-      { id: 'roller_red', name: '紅色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="12" y="22" width="56" height="36" rx="14" fill="#EF4444" stroke="#991B1B" stroke-width="3"/><ellipse cx="64" cy="40" rx="6" ry="18" fill="#DC2626" stroke="#991B1B" stroke-width="2.5"/></svg>` },
-      { id: 'roller_blue', name: '藍色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="12" y="22" width="56" height="36" rx="14" fill="#3B82F6" stroke="#1E40AF" stroke-width="3"/><ellipse cx="64" cy="40" rx="6" ry="18" fill="#2563EB" stroke="#1E40AF" stroke-width="2.5"/></svg>` },
-      { id: 'roller_green_furry', name: '綠色毛毛滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="14" y="24" width="52" height="32" rx="12" fill="#22C55E" stroke="#15803D" stroke-width="3" stroke-dasharray="5 3"/><path d="M18 24l-3-5M28 24l-1-6M40 24V17M52 24l1-6M62 24l3-5M18 56l-3 5M28 56l-1 6M40 56v7M52 56l1 6M62 56l3 5" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"/></svg>` },
-      { id: 'cube_mat', name: '正方體軟墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="22,26 52,16 64,28 34,38" fill="#93C5FD" stroke="#2563EB" stroke-width="2.5"/><polygon points="22,26 34,38 34,64 22,52" fill="#60A5FA" stroke="#2563EB" stroke-width="2.5"/><polygon points="34,38 64,28 64,54 34,64" fill="#3B82F6" stroke="#2563EB" stroke-width="2.5"/></svg>` },
-      { id: 'wedge', name: 'Wedge 斜坡墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="12,58 68,58 68,24" fill="#FBBF24" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/><line x1="68" y1="24" x2="68" y2="58" stroke="#92400E" stroke-width="3"/></svg>` },
-      { id: 'flower_stone', name: '花花平衡石', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="22" r="11" fill="#F472B6" stroke="#BE185D" stroke-width="2.5"/><circle cx="58" cy="35" r="11" fill="#FB923C" stroke="#C2410C" stroke-width="2.5"/><circle cx="51" cy="56" r="11" fill="#A78BFA" stroke="#6D28D9" stroke-width="2.5"/><circle cx="29" cy="56" r="11" fill="#34D399" stroke="#047857" stroke-width="2.5"/><circle cx="22" cy="35" r="11" fill="#FACC15" stroke="#A16207" stroke-width="2.5"/><circle cx="40" cy="40" r="10" fill="#FFFBEB" stroke="#78350F" stroke-width="2.5"/></svg>` },
-      { id: 'river_stone', name: '感統河石', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><ellipse cx="40" cy="42" rx="28" ry="20" fill="#94A3B8" stroke="#475569" stroke-width="3"/><path d="M24 38q16-8 32 2" stroke="#CBD5E1" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>` },
-      { id: 'river_board', name: '河道平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M10 34 Q26 20 40 34 T70 34 L70 50 Q54 64 40 50 T10 50 Z" fill="#38BDF8" stroke="#0369A1" stroke-width="3"/><path d="M18 42 Q28 34 38 42 T62 42" stroke="#E0F2FE" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/></svg>` },
-      { id: 'block_1', name: '積木 (1個)', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="20" y="22" width="40" height="36" rx="6" fill="#F87171" stroke="#991B1B" stroke-width="3"/><circle cx="32" cy="22" r="4" fill="#FCA5A5" stroke="#991B1B" stroke-width="2"/><circle cx="48" cy="22" r="4" fill="#FCA5A5" stroke="#991B1B" stroke-width="2"/></svg>` },
-      { id: 'block_2', name: '積木 (2個)', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="26" width="28" height="28" rx="5" fill="#FBBF24" stroke="#92400E" stroke-width="2.5"/><rect x="42" y="26" width="28" height="28" rx="5" fill="#60A5FA" stroke="#1E40AF" stroke-width="2.5"/></svg>` },
-      { id: 'stick', name: '棍子', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="34" width="60" height="12" rx="6" fill="#D97706" stroke="#78350F" stroke-width="2.5"/><circle cx="16" cy="40" r="2.5" fill="#FDE68A"/><circle cx="40" cy="40" r="2.5" fill="#FDE68A"/><circle cx="64" cy="40" r="2.5" fill="#FDE68A"/></svg>` },
-      { id: 'noodle_ring', name: '浮條圈圈', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="26" fill="none" stroke="#EC4899" stroke-width="10"/><circle cx="40" cy="40" r="26" fill="none" stroke="#F9A8D4" stroke-width="3" stroke-dasharray="8 6"/></svg>` }
+    const DEFAULT_EQUIPMENT = [
+      { id: 'eq-ramp', name: '斜坡板', shape: 'roundRect', color: '#D97757', shortText: '斜坡' },
+      { id: 'eq-bolster', name: '滾筒／吊桶', shape: 'circle', color: '#5B8FB9', shortText: '滾筒' },
+      { id: 'eq-swing', name: '鞦韆', shape: 'roundRect', color: '#5E8C76', shortText: '鞦韆' },
+      { id: 'eq-mat', name: '軟墊', shape: 'roundRect', color: '#E5DCCB', shortText: '軟墊' },
+      { id: 'eq-river', name: '河道平衡石', shape: 'circle', color: '#D69E2E', shortText: '平衡石' },
+      { id: 'eq-tunnel', name: '鑽籠隧道', shape: 'circle', color: '#C96A7B', shortText: '隧道' },
+      { id: 'eq-scooter', name: '滑板車', shape: 'roundRect', color: '#4A5568', shortText: '滑板' },
+      { id: 'eq-peanut', name: '花生球', shape: 'circle', color: '#8B5CF6', shortText: '花生球' },
+      { id: 'eq-target', name: '投擲靶／籃', shape: 'star', color: '#E05A47', shortText: '終點' },
     ];
 
-    // 狀態變數
-    let storageAvailable = true;
+    // 應用程式狀態
     let activities = [];
     let customCategories = {};
     let customItems = [];
-    let uiPrefs = { viewMode: 'cards', iconSize: 'md' };
+    let uiPrefs = {
+      domain: 'fine',
+      subcat: 'ALL',
+      viewMode: 'cards',
+      iconSize: 'md',
+      sensoryMode: 'canvas',
+      tagFilter: ''
+    };
 
-    let currentDomain = 'fine';
-    let currentSubcat = 'ALL';
-    let currentTagFilter = '';
-    let sensoryMode = 'canvas';
-    let expandedVariantCards = {};
+    // 編輯狀態
+    let editingActivityId = null;
+    let draftPhotos = [];
+    let draftVariants = [];
+
+    // 自訂器材 Modal 狀態
+    let customItemTab = 'photo';
+    let draftCustomItemPhoto = '';
 
     // 畫布狀態
     let canvasTool = 'select';
-    let placedItems = [];
+    let canvasItems = [];
+    let strokes = [];
     let selectedItemId = null;
-    let draggingState = null;
     let isDrawing = false;
-    let lastDrawPt = null;
+    let currentStroke = null;
+    let draggingItem = null;
+    let storageAvailable = true;
 
-    // 編輯暫存
-    let editingActivityId = null;
-    let tempPhotos = [];
-    let tempVariants = [];
-    let customItemTab = 'photo';
-    let tempCustomPhoto = '';
-
-    function checkStorageAvailability() {
-      try {
-        const testKey = '__ot_test__';
-        localStorage.setItem(testKey, '1');
-        localStorage.removeItem(testKey);
-        return true;
-      } catch {
-        return false;
-      }
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '')
+    function escapeHtml(str = '') {
+      return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -665,473 +652,419 @@
         .replace(/'/g, '&#39;');
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
-    }
-
-    function init() {
-      storageAvailable = checkStorageAvailability();
-      if (!storageAvailable) {
+    function checkStorageAvailability() {
+      try {
+        const testKey = '__ot_test__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+        storageAvailable = true;
+        document.getElementById('incognitoBanner').classList.add('hidden');
+      } catch (e) {
+        storageAvailable = false;
         document.getElementById('incognitoBanner').classList.remove('hidden');
-        document.getElementById('saveStatusBtn').textContent = '⚠️ 儲存受限';
+        document.getElementById('saveStatusBtn').textContent = '⚠️ 僅暫存';
       }
-      loadStorage();
-      renderDomainTabs();
-      renderSubcategories();
-      updatePrefsUI();
-      renderPalette();
-      renderContent();
-      initCanvasEvents();
-      setCanvasTool('select');
-      window.addEventListener('resize', resizeDrawCanvas);
     }
 
-    function loadStorage() {
-      if (!storageAvailable) {
-        activities = structuredClone(DEFAULT_ACTIVITIES);
-        customCategories = structuredClone(DEFAULT_CATEGORIES);
+    function loadState() {
+      try {
+        const rawAct = localStorage.getItem(KEY_ACTIVITIES);
+        activities = rawAct ? JSON.parse(rawAct) : cloneData(DEFAULT_ACTIVITIES);
+        if (!Array.isArray(activities) || activities.length === 0) {
+          activities = cloneData(DEFAULT_ACTIVITIES);
+        }
+      } catch (e) {
+        activities = cloneData(DEFAULT_ACTIVITIES);
+      }
+
+      try {
+        const rawCats = localStorage.getItem(KEY_CUSTOM_CATS);
+        customCategories = rawCats ? JSON.parse(rawCats) : {};
+      } catch (e) {
+        customCategories = {};
+      }
+
+      try {
+        const rawItems = localStorage.getItem(KEY_CUSTOM_ITEMS);
+        customItems = rawItems ? JSON.parse(rawItems) : [];
+      } catch (e) {
         customItems = [];
-        return;
       }
-      try {
-        const a = JSON.parse(localStorage.getItem(KEY_ACTIVITIES));
-        activities = Array.isArray(a) && a.length ? a : structuredClone(DEFAULT_ACTIVITIES);
-      } catch { activities = structuredClone(DEFAULT_ACTIVITIES); }
 
       try {
-        const c = JSON.parse(localStorage.getItem(KEY_CUSTOM_CATS));
-        customCategories = c && typeof c === 'object' ? { ...DEFAULT_CATEGORIES, ...c } : structuredClone(DEFAULT_CATEGORIES);
-      } catch { customCategories = structuredClone(DEFAULT_CATEGORIES); }
-
-      try {
-        const ci = JSON.parse(localStorage.getItem(KEY_CUSTOM_ITEMS));
-        customItems = Array.isArray(ci) ? ci : [];
-      } catch { customItems = []; }
-
-      try {
-        const p = JSON.parse(localStorage.getItem(KEY_UI_PREFS));
-        if (p) uiPrefs = { ...uiPrefs, ...p };
-      } catch {}
+        const rawPrefs = localStorage.getItem(KEY_UI_PREFS);
+        if (rawPrefs) uiPrefs = { ...uiPrefs, ...JSON.parse(rawPrefs) };
+      } catch (e) {}
     }
 
-    function saveStorage() {
-      if (!storageAvailable) {
-        document.getElementById('saveStatusBtn').textContent = '⚠️ 僅暫存本頁';
-        return;
-      }
+    function persistState() {
+      if (!storageAvailable) return;
       try {
         localStorage.setItem(KEY_ACTIVITIES, JSON.stringify(activities));
         localStorage.setItem(KEY_CUSTOM_CATS, JSON.stringify(customCategories));
         localStorage.setItem(KEY_CUSTOM_ITEMS, JSON.stringify(customItems));
         localStorage.setItem(KEY_UI_PREFS, JSON.stringify(uiPrefs));
         document.getElementById('saveStatusBtn').textContent = '💾 已自動儲存';
-      } catch {
-        document.getElementById('incognitoBanner').classList.remove('hidden');
-        document.getElementById('saveStatusBtn').textContent = '⚠️ 空間已滿';
-        showToast('儲存空間已滿，建議匯出 JSON 備份或減少照片數量');
+      } catch (e) {
+        showToast('儲存空間已滿，建議匯出 JSON 備份');
       }
     }
 
-    // ---------- 主題與子分類 ----------
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function getSubcategories(domainId) {
+      const base = DEFAULT_CATEGORIES[domainId] || [];
+      const extra = customCategories[domainId] || [];
+      return Array.from(new Set([...base, ...extra]));
+    }
+
+    // ==================== 導覽與篩選 ====================
     function renderDomainTabs() {
       const nav = document.getElementById('domainTabs');
       nav.innerHTML = Object.values(DOMAINS).map(d => {
-        const active = d.id === currentDomain;
         const count = activities.filter(a => a.domain === d.id).length;
+        const active = uiPrefs.domain === d.id;
         return `
-          <button type="button" onclick="switchDomain('${d.id}')"
-            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${
-              active ? 'bg-slateInk text-white shadow-sm' : 'bg-white text-stone-600 border border-clay/70 hover:bg-warm'
+          <button type="button" onclick="selectDomain('${d.id}')"
+            class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap border transition ${
+              active
+                ? 'bg-slateInk text-white border-slateInk shadow-sm'
+                : 'bg-white text-slateInk border-clay hover:bg-warm'
             }">
             <span>${d.icon}</span>
             <span>${d.name}</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-warm text-stone-600'}">${count}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-warm text-stone-600'}">${count}</span>
           </button>
         `;
       }).join('');
     }
 
-    function switchDomain(domainId) {
-      currentDomain = domainId;
-      currentSubcat = 'ALL';
+    function selectDomain(domainId) {
+      uiPrefs.domain = domainId;
+      uiPrefs.subcat = 'ALL';
+      persistState();
       renderDomainTabs();
-      renderSubcategories();
+      renderSubcatBar();
+      renderSensoryWorkspace();
       renderContent();
     }
 
-    function renderSubcategories() {
+    function renderSubcatBar() {
       const bar = document.getElementById('subcatBar');
-      const list = customCategories[currentDomain] || [];
-      const allCats = ['ALL', ...list, '未分類'];
-      bar.innerHTML = allCats.map(cat => {
-        const active = currentSubcat === cat;
-        const label = cat === 'ALL' ? '全部細項' : cat;
+      const subs = getSubcategories(uiPrefs.domain);
+      const list = ['ALL', ...subs, '未分類'];
+      bar.innerHTML = list.map(sub => {
+        const active = uiPrefs.subcat === sub;
+        const label = sub === 'ALL' ? '全部細項' : sub;
         return `
-          <button type="button" onclick="selectSubcat('${escapeHtml(cat)}')"
-            class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
-              active ? 'bg-sage text-white shadow-sm' : 'bg-warm text-stone-700 hover:bg-clay/60'
-            }">
-            ${escapeHtml(label)}
-          </button>
+          <button type="button" onclick="selectSubcat('${escapeHtml(sub)}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
+              active
+                ? 'bg-sage text-white border-sage'
+                : 'bg-warm/80 text-slateInk border-clay/70 hover:bg-clay/50'
+            }">${escapeHtml(label)}</button>
         `;
       }).join('');
     }
 
-    function selectSubcat(cat) {
-      currentSubcat = cat;
-      renderSubcategories();
-      renderContent();
-    }
-
-    function setSensoryMode(mode) {
-      sensoryMode = mode;
+    function selectSubcat(sub) {
+      uiPrefs.subcat = sub;
+      persistState();
+      renderSubcatBar();
       renderContent();
     }
 
     function setViewMode(mode) {
       uiPrefs.viewMode = mode;
-      updatePrefsUI();
-      saveStorage();
+      persistState();
+      updateToolbarStyles();
       renderContent();
     }
 
     function setIconSize(size) {
       uiPrefs.iconSize = size;
-      updatePrefsUI();
-      saveStorage();
-      renderPalette();
+      persistState();
+      updateToolbarStyles();
       renderContent();
     }
 
-    function updatePrefsUI() {
+    function setSensoryMode(mode) {
+      uiPrefs.sensoryMode = mode;
+      persistState();
+      renderSensoryWorkspace();
+      renderContent();
+    }
+
+    function updateToolbarStyles() {
       ['cards', 'list', 'thumbs'].forEach(m => {
-        const btn = document.getElementById('viewBtn-' + m);
-        if (!btn) return;
-        btn.className = uiPrefs.viewMode === m
-          ? 'px-2.5 py-1 rounded-lg font-semibold bg-white text-slateInk shadow-sm transition'
-          : 'px-2.5 py-1 rounded-lg font-semibold text-stone-600 hover:text-slateInk transition';
+        const btn = document.getElementById(`viewBtn-${m}`);
+        const active = uiPrefs.viewMode === m;
+        btn.className = `px-2.5 py-1 rounded-lg font-semibold transition ${
+          active ? 'bg-white text-slateInk shadow-sm' : 'text-stone-600 hover:text-slateInk'
+        }`;
       });
       ['sm', 'md', 'lg'].forEach(s => {
-        const btn = document.getElementById('sizeBtn-' + s);
-        if (!btn) return;
-        btn.className = uiPrefs.iconSize === s
-          ? 'px-2 py-1 rounded-lg font-semibold bg-white text-slateInk shadow-sm transition'
-          : 'px-2 py-1 rounded-lg font-semibold text-stone-600 hover:text-slateInk transition';
+        const btn = document.getElementById(`sizeBtn-${s}`);
+        const active = uiPrefs.iconSize === s;
+        btn.className = `px-2 py-1 rounded-lg font-semibold transition ${
+          active ? 'bg-white text-slateInk shadow-sm' : 'text-stone-600 hover:text-slateInk'
+        }`;
       });
     }
 
     function clearSearch() {
       document.getElementById('searchInput').value = '';
-      document.getElementById('clearSearchBtn').classList.add('hidden');
       renderContent();
     }
 
-    function filterByTag(tag) {
-      currentTagFilter = tag;
-      document.getElementById('activeTagLabel').textContent = '#' + tag;
-      document.getElementById('activeTagBar').classList.remove('hidden');
-      document.getElementById('activeTagBar').classList.add('flex');
+    function setTagFilter(tag) {
+      uiPrefs.tagFilter = tag;
+      persistState();
       renderContent();
     }
 
     function clearTagFilter() {
-      currentTagFilter = '';
-      document.getElementById('activeTagBar').classList.add('hidden');
-      document.getElementById('activeTagBar').classList.remove('flex');
+      uiPrefs.tagFilter = '';
+      persistState();
       renderContent();
     }
 
-    // ---------- 渲染主內容 ----------
-    function renderContent() {
-      const searchEl = document.getElementById('searchInput');
-      const kw = (searchEl.value || '').trim().toLowerCase();
-      document.getElementById('clearSearchBtn').classList.toggle('hidden', !kw);
+    function renderSensoryWorkspace() {
+      const isSensory = uiPrefs.domain === 'sensory';
+      document.getElementById('sensoryModeBar').classList.toggle('hidden', !isSensory);
+      const showCanvas = isSensory && uiPrefs.sensoryMode === 'canvas';
+      document.getElementById('sensoryCanvasSection').classList.toggle('hidden', !showCanvas);
+      document.getElementById('sensoryCanvasSection').classList.toggle('grid', showCanvas);
 
-      const sensoryBar = document.getElementById('sensoryModeBar');
-      const canvasSec = document.getElementById('sensoryCanvasSection');
-      const listSec = document.getElementById('activitiesContainer');
+      document.getElementById('modeBtn-canvas').className =
+        `px-3 py-1 rounded-lg text-xs font-bold transition ${uiPrefs.sensoryMode === 'canvas' ? 'bg-terracotta text-white' : 'text-stone-600'}`;
+      document.getElementById('modeBtn-list').className =
+        `px-3 py-1 rounded-lg text-xs font-bold transition ${uiPrefs.sensoryMode === 'list' ? 'bg-terracotta text-white' : 'text-stone-600'}`;
 
-      if (currentDomain === 'sensory') {
-        sensoryBar.classList.remove('hidden');
-        document.getElementById('modeBtn-canvas').className = sensoryMode === 'canvas'
-          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-orange-500 text-white shadow-sm transition'
-          : 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-slateInk transition';
-        document.getElementById('modeBtn-list').className = sensoryMode === 'list'
-          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-orange-500 text-white shadow-sm transition'
-          : 'px-3 py-1 rounded-lg text-xs font-bold text-stone-600 hover:text-slateInk transition';
+      if (showCanvas) {
+        renderEquipmentPalette();
+        resizeDrawCanvas();
+        renderCanvasItems();
+        redrawStrokes();
+      }
+    }
 
-        if (sensoryMode === 'canvas') {
-          canvasSec.classList.remove('hidden');
-          listSec.classList.add('hidden');
-          resizeDrawCanvas();
-          return;
-        }
+    function getFilteredActivities() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+
+      const tagBar = document.getElementById('activeTagBar');
+      if (uiPrefs.tagFilter) {
+        tagBar.classList.remove('hidden');
+        tagBar.classList.add('flex');
+        document.getElementById('activeTagLabel').textContent = `#${uiPrefs.tagFilter}`;
       } else {
-        sensoryBar.classList.add('hidden');
+        tagBar.classList.add('hidden');
+        tagBar.classList.remove('flex');
       }
 
-      canvasSec.classList.add('hidden');
-      listSec.classList.remove('hidden');
-
-      const validCats = customCategories[currentDomain] || [];
-      const filtered = activities.filter(act => {
-        if (act.domain !== currentDomain) return false;
-        if (currentSubcat !== 'ALL') {
-          if (currentSubcat === '未分類') {
-            if (act.subcat && validCats.includes(act.subcat)) return false;
-          } else if (act.subcat !== currentSubcat) {
-            return false;
-          }
+      return activities.filter(act => {
+        if (act.domain !== uiPrefs.domain) return false;
+        if (uiPrefs.subcat !== 'ALL') {
+          const actSub = act.subcat || '未分類';
+          if (actSub !== uiPrefs.subcat) return false;
         }
-        if (currentTagFilter && !(act.tags || []).includes(currentTagFilter)) return false;
-        if (kw) {
+        if (uiPrefs.tagFilter) {
+          const tags = Array.isArray(act.tags) ? act.tags : [];
+          if (!tags.includes(uiPrefs.tagFilter)) return false;
+        }
+        if (q) {
           const hay = [
-            act.title, act.age, act.subcat, act.goal,
+            act.title,
+            act.subcat,
+            act.age,
+            act.goal,
             ...(act.tags || []),
             ...(act.variants || []).map(v => `${v.name} ${v.note}`)
           ].join(' ').toLowerCase();
-          if (!hay.includes(kw)) return false;
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
+    }
 
-      if (!filtered.length) {
-        listSec.innerHTML = `
-          <div class="bg-white border border-clay rounded-3xl p-10 text-center space-y-2">
+    function renderContent() {
+      const container = document.getElementById('activitiesContainer');
+      const isSensoryCanvas = uiPrefs.domain === 'sensory' && uiPrefs.sensoryMode === 'canvas';
+      if (isSensoryCanvas) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const list = getFilteredActivities();
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-dashed border-clay rounded-3xl p-10 text-center space-y-2">
             <div class="text-3xl">📭</div>
-            <p class="font-bold text-slateInk">這個條件下目前還沒有活動紀錄</p>
-            <p class="text-xs text-stone-500">可以點擊右上角「＋ 新增活動」，或切換其他細項／搜尋條件。</p>
+            <div class="font-bold text-slateInk">這個分類下目前沒有符合的活動</div>
+            <p class="text-xs text-stone-500">可切換細項、清除搜尋條件，或點擊右上角「＋ 新增活動」。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sizeMap = {
+        sm: { thumb: 'h-24', icon: 'text-2xl', title: 'text-sm' },
+        md: { thumb: 'h-36', icon: 'text-3xl', title: 'text-base' },
+        lg: { thumb: 'h-48', icon: 'text-4xl', title: 'text-lg' }
+      }[uiPrefs.iconSize] || { thumb: 'h-36', icon: 'text-3xl', title: 'text-base' };
+
+      if (uiPrefs.viewMode === 'list') {
+        container.innerHTML = `
+          <div class="bg-white border border-clay rounded-2xl divide-y divide-clay/60 overflow-hidden shadow-sm">
+            ${list.map(act => {
+              const domainInfo = DOMAINS[act.domain] || DOMAINS.fine;
+              const cover = act.photos && act.photos[0] ? act.photos[0].url : '';
+              const vCount = (act.variants || []).length;
+              return `
+                <div onclick="openDetailModal('${act.id}')" class="p-3.5 sm:p-4 flex items-center gap-3.5 hover:bg-cream/80 cursor-pointer transition">
+                  <div class="w-16 h-16 rounded-xl bg-warm border border-clay/60 flex items-center justify-center overflow-hidden shrink-0">
+                    ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(act.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : `<span class="${sizeMap.icon}">${domainInfo.icon}</span>`}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <h3 class="font-bold text-slateInk ${sizeMap.title} truncate">${escapeHtml(act.title)}</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${domainInfo.badge}">${escapeHtml(act.subcat || '未分類')}</span>
+                      ${act.age ? `<span class="text-xs text-stone-500">${escapeHtml(act.age)}</span>` : ''}
+                    </div>
+                    <p class="text-xs text-stone-600 line-clamp-1 mt-0.5">${escapeHtml(act.goal || '')}</p>
+                  </div>
+                  <div class="text-xs font-semibold text-sage whitespace-nowrap shrink-0">🌿 ${vCount} 玩法</div>
+                </div>
+              `;
+            }).join('')}
           </div>
         `;
         return;
       }
 
       if (uiPrefs.viewMode === 'thumbs') {
-        renderThumbsGrid(filtered, listSec);
-      } else if (uiPrefs.viewMode === 'list') {
-        renderListView(filtered, listSec);
-      } else {
-        renderCardsGrid(filtered, listSec);
-      }
-    }
-
-    function getThumbHeightClass() {
-      if (uiPrefs.iconSize === 'sm') return 'h-14';
-      if (uiPrefs.iconSize === 'lg') return 'h-28';
-      return 'h-20';
-    }
-
-    function renderCardsGrid(items, container) {
-      const gridCols = uiPrefs.iconSize === 'lg'
-        ? 'grid-cols-1 md:grid-cols-2'
-        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
-      const thumbH = getThumbHeightClass();
-
-      container.innerHTML = `<div class="grid ${gridCols} gap-4">` + items.map(act => {
-        const dom = DOMAINS[act.domain] || DOMAINS.fine;
-        const photos = act.photos || [];
-        const variants = act.variants || [];
-        const isExpanded = !!expandedVariantCards[act.id];
-
-        const photosStrip = photos.length ? `
-          <div class="flex gap-1.5 overflow-x-auto pb-1">
-            ${photos.map((p, idx) => `
-              <img src="${p.data}" alt="${escapeHtml(p.caption || act.title)}"
-                onclick="event.stopPropagation(); openLightbox('${p.data.replace(/'/g, "\\'")}', '${escapeHtml((p.caption || act.title) + ' (' + (idx + 1) + '/' + photos.length + ')')}')"
-                class="${thumbH} w-24 shrink-0 rounded-xl object-cover border border-clay/80 cursor-zoom-in hover:opacity-90 transition" />
-            `).join('')}
-          </div>
-        ` : `<div class="${thumbH} rounded-xl bg-cream border border-dashed border-clay flex items-center justify-center text-xs text-stone-400">尚未新增活動照片</div>`;
-
-        const variantsHtml = variants.length ? `
-          <div class="pt-2 border-t border-clay/60">
-            <button type="button" onclick="event.stopPropagation(); toggleCardVariants('${act.id}')"
-              class="w-full flex items-center justify-between text-xs font-bold text-sage hover:text-sage/80 py-1">
-              <span>🌿 延伸／桌遊玩法（共 ${variants.length} 種）</span>
-              <span>${isExpanded ? '收合 ▲' : '展開 ▼'}</span>
-            </button>
-            ${isExpanded ? `
-              <div class="mt-2 space-y-2 bg-cream/80 rounded-xl p-2.5 border border-clay/60">
-                ${variants.map((v, i) => {
-                  const vPhotos = v.settingPhotos || [];
-                  return `
-                    <div class="text-xs space-y-1 ${i > 0 ? 'pt-2 border-t border-clay/50' : ''}">
-                      <div class="font-bold text-slateInk">${escapeHtml(v.name || `玩法 ${i + 1}`)}</div>
-                      ${v.note ? `<p class="text-stone-600 leading-relaxed">${escapeHtml(v.note)}</p>` : ''}
-                      ${vPhotos.length ? `
-                        <div class="flex gap-1.5 overflow-x-auto pt-1">
-                          ${vPhotos.map((sp, sIdx) => `
-                            <img src="${sp}" alt="Setting ${sIdx + 1}"
-                              onclick="event.stopPropagation(); openLightbox('${sp.replace(/'/g, "\\'")}', '${escapeHtml((v.name || '玩法') + ' Setting #' + (sIdx + 1))}')"
-                              class="h-14 w-20 shrink-0 rounded-lg object-cover border border-clay cursor-zoom-in" />
-                          `).join('')}
-                        </div>
-                      ` : ''}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            ` : ''}
-          </div>
-        ` : '';
-
-        return `
-          <article onclick="openDetailModal('${act.id}')"
-            class="bg-white border border-clay rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-sage/50 transition cursor-pointer flex flex-col justify-between gap-3">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${dom.badge}">${dom.icon} ${escapeHtml(act.subcat || '未分類')}</span>
-                <span class="text-[11px] font-semibold text-stone-500 bg-warm px-2 py-0.5 rounded-lg">${escapeHtml(act.age || '全年齡')}</span>
-              </div>
-              <h3 class="font-bold text-sm sm:text-base text-slateInk leading-snug">${escapeHtml(act.title)}</h3>
-              ${photosStrip}
-              ${act.goal ? `<p class="text-xs text-stone-600 line-clamp-2">${escapeHtml(act.goal)}</p>` : ''}
-            </div>
-
-            <div class="space-y-2">
-              <div class="flex flex-wrap gap-1">
-                ${(act.tags || []).map(t => `
-                  <button type="button" onclick="event.stopPropagation(); filterByTag('${escapeHtml(t)}')"
-                    class="px-2 py-0.5 rounded-full bg-warm hover:bg-sage/20 text-[11px] font-medium text-stone-700 transition">#${escapeHtml(t)}</button>
-                `).join('')}
-              </div>
-              ${variantsHtml}
-            </div>
-          </article>
-        `;
-      }).join('') + `</div>`;
-    }
-
-    function renderListView(items, container) {
-      const avatarSize = uiPrefs.iconSize === 'sm' ? 'w-11 h-11' : uiPrefs.iconSize === 'lg' ? 'w-20 h-20' : 'w-14 h-14';
-      container.innerHTML = `<div class="bg-white border border-clay rounded-2xl divide-y divide-clay/60 overflow-hidden shadow-sm">` + items.map(act => {
-        const firstPhoto = (act.photos && act.photos[0]) ? act.photos[0].data : '';
-        const vCount = (act.variants || []).length;
-        return `
-          <div onclick="openDetailModal('${act.id}')" class="p-3.5 hover:bg-cream/80 cursor-pointer flex items-center justify-between gap-3 transition">
-            <div class="flex items-center gap-3 min-w-0">
-              ${firstPhoto
-                ? `<img src="${firstPhoto}" class="${avatarSize} rounded-xl object-cover border border-clay shrink-0" />`
-                : `<div class="${avatarSize} rounded-xl bg-warm border border-clay flex items-center justify-center text-lg shrink-0">🧩</div>`
-              }
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <h3 class="font-bold text-sm text-slateInk truncate">${escapeHtml(act.title)}</h3>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-warm text-stone-600 font-semibold">${escapeHtml(act.subcat || '未分類')}</span>
-                  ${act.age ? `<span class="text-[11px] text-stone-500">${escapeHtml(act.age)}</span>` : ''}
+        container.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            ${list.map(act => {
+              const domainInfo = DOMAINS[act.domain] || DOMAINS.fine;
+              const cover = act.photos && act.photos[0] ? act.photos[0].url : '';
+              return `
+                <div onclick="openDetailModal('${act.id}')" class="group bg-white border border-clay rounded-2xl overflow-hidden shadow-sm hover:shadow-md cursor-pointer transition">
+                  <div class="${sizeMap.thumb} bg-warm flex items-center justify-center overflow-hidden">
+                    ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(act.title)}" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.style.display='none'" />` : `<span class="${sizeMap.icon}">${domainInfo.icon}</span>`}
+                  </div>
+                  <div class="p-2.5">
+                    <div class="text-xs font-bold text-slateInk truncate">${escapeHtml(act.title)}</div>
+                    <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(act.subcat || '未分類')}</div>
+                  </div>
                 </div>
-                <p class="text-xs text-stone-500 truncate mt-0.5">${escapeHtml(act.goal || '點擊查看詳細內容')}</p>
-              </div>
-            </div>
-            <div class="text-xs font-semibold text-sage whitespace-nowrap shrink-0">
-              ${vCount ? `🌿 ${vCount} 玩法` : '查看 ›'}
-            </div>
+              `;
+            }).join('')}
           </div>
         `;
-      }).join('') + `</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${list.map(act => {
+            const domainInfo = DOMAINS[act.domain] || DOMAINS.fine;
+            const cover = act.photos && act.photos[0] ? act.photos[0].url : '';
+            const vCount = (act.variants || []).length;
+            const tags = (act.tags || []).slice(0, 4);
+            return `
+              <article onclick="openDetailModal('${act.id}')" class="bg-white border border-clay rounded-3xl overflow-hidden shadow-sm hover:shadow-md cursor-pointer transition flex flex-col">
+                <div class="${sizeMap.thumb} bg-warm relative flex items-center justify-center overflow-hidden border-b border-clay/60">
+                  ${cover ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(act.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : `<span class="${sizeMap.icon}">${domainInfo.icon}</span>`}
+                  <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${domainInfo.badge} shadow-sm">${domainInfo.icon} ${escapeHtml(act.subcat || '未分類')}</span>
+                  ${act.age ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 text-slateInk">${escapeHtml(act.age)}</span>` : ''}
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div class="space-y-1.5">
+                    <h3 class="font-bold text-slateInk ${sizeMap.title} leading-snug">${escapeHtml(act.title)}</h3>
+                    <p class="text-xs text-stone-600 line-clamp-2">${escapeHtml(act.goal || '尚未填寫訓練目標')}</p>
+                  </div>
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap gap-1" onclick="event.stopPropagation()">
+                      ${tags.map(t => `<button type="button" onclick="setTagFilter('${escapeHtml(t)}')" class="px-2 py-0.5 rounded-full bg-cream hover:bg-clay/60 border border-clay/70 text-[11px] text-stone-700">#${escapeHtml(t)}</button>`).join('')}
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-stone-500 pt-1 border-t border-clay/50">
+                      <span>📷 ${(act.photos || []).length} 張照片</span>
+                      <span class="font-semibold text-sage">🌿 ${vCount} 種玩法</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
     }
 
-    function renderThumbsGrid(items, container) {
-      const cardH = uiPrefs.iconSize === 'sm' ? 'h-24' : uiPrefs.iconSize === 'lg' ? 'h-44' : 'h-32';
-      const cols = uiPrefs.iconSize === 'lg' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4 md:grid-cols-5';
-      container.innerHTML = `<div class="grid ${cols} gap-3">` + items.map(act => {
-        const firstPhoto = (act.photos && act.photos[0]) ? act.photos[0].data : '';
-        const pCount = (act.photos || []).length;
-        return `
-          <div onclick="openDetailModal('${act.id}')" class="group bg-white border border-clay rounded-2xl overflow-hidden shadow-sm hover:shadow-md cursor-pointer transition">
-            <div class="relative ${cardH} bg-cream flex items-center justify-center overflow-hidden">
-              ${firstPhoto
-                ? `<img src="${firstPhoto}" class="w-full h-full object-cover group-hover:scale-105 transition" />`
-                : `<span class="text-3xl">🧩</span>`
-              }
-              ${pCount > 1 ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-bold">📷 ${pCount}</span>` : ''}
-            </div>
-            <div class="p-2.5">
-              <div class="text-xs font-bold text-slateInk truncate">${escapeHtml(act.title)}</div>
-              <div class="text-[11px] text-stone-500 truncate">${escapeHtml(act.subcat || '未分類')} ${act.age ? '· ' + escapeHtml(act.age) : ''}</div>
-            </div>
-          </div>
-        `;
-      }).join('') + `</div>`;
-    }
-
-    function toggleCardVariants(actId) {
-      expandedVariantCards[actId] = !expandedVariantCards[actId];
-      renderContent();
-    }
-
-    // ---------- 燈箱 Lightbox ----------
-    function openLightbox(src, caption = '') {
-      document.getElementById('lightboxImg').src = src;
-      document.getElementById('lightboxCaption').textContent = caption;
-      document.getElementById('lightboxModal').classList.remove('hidden');
-    }
-
-    function closeLightbox() {
-      document.getElementById('lightboxModal').classList.add('hidden');
-      document.getElementById('lightboxImg').src = '';
-    }
-
-    // ---------- 詳情 Modal ----------
+    // ==================== 活動詳情 Modal ====================
     function openDetailModal(id) {
       const act = activities.find(a => a.id === id);
       if (!act) return;
-      const dom = DOMAINS[act.domain] || DOMAINS.fine;
+      const domainInfo = DOMAINS[act.domain] || DOMAINS.fine;
 
       document.getElementById('detailBadges').innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${dom.badge}">${dom.icon} ${dom.name}</span>
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warm text-stone-700">${escapeHtml(act.subcat || '未分類')}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${domainInfo.badge}">${domainInfo.icon} ${domainInfo.name}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warm text-slateInk">${escapeHtml(act.subcat || '未分類')}</span>
       `;
       document.getElementById('detailTitle').textContent = act.title;
-      document.getElementById('detailAge').textContent = act.age || '未填寫';
-      document.getElementById('detailGoal').textContent = act.goal || '（未填寫訓練目標）';
-
-      const tags = act.tags || [];
-      document.getElementById('detailTags').innerHTML = tags.length
-        ? tags.map(t => `<button type="button" onclick="closeDetailModal(); filterByTag('${escapeHtml(t)}')" class="px-2 py-0.5 rounded-full bg-warm hover:bg-sage/20 text-xs font-medium">#${escapeHtml(t)}</button>`).join('')
+      document.getElementById('detailAge').textContent = act.age || '未指定';
+      document.getElementById('detailGoal').textContent = act.goal || '尚未填寫';
+      document.getElementById('detailTags').innerHTML = (act.tags || []).length
+        ? act.tags.map(t => `<button type="button" onclick="closeDetailModal(); setTagFilter('${escapeHtml(t)}')" class="px-2 py-0.5 rounded-full bg-white border border-clay text-xs hover:bg-warm">#${escapeHtml(t)}</button>`).join('')
         : '<span class="text-stone-400">無</span>';
 
       const photos = act.photos || [];
       document.getElementById('detailPhotos').innerHTML = photos.length
-        ? photos.map((p, idx) => `
-          <div class="rounded-xl overflow-hidden border border-clay bg-cream">
-            <img src="${p.data}" onclick="openLightbox('${p.data.replace(/'/g, "\\'")}', '${escapeHtml((p.caption || act.title) + ' #' + (idx + 1))}')"
-              class="w-full h-28 object-cover cursor-zoom-in" />
-            ${p.caption ? `<div class="px-2 py-1 text-[11px] text-stone-600 truncate">${escapeHtml(p.caption)}</div>` : ''}
-          </div>
-        `).join('')
-        : '<div class="col-span-full text-xs text-stone-400 py-2">尚未上傳活動照片</div>';
+        ? photos.map(p => `
+            <div onclick="openLightbox('${escapeHtml(p.url)}', '${escapeHtml(p.caption || act.title)}')" class="group rounded-2xl overflow-hidden border border-clay bg-cream cursor-pointer">
+              <img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption || '')}" class="w-full h-28 object-cover group-hover:scale-105 transition" />
+              ${p.caption ? `<div class="px-2 py-1 text-[11px] text-stone-600 truncate">${escapeHtml(p.caption)}</div>` : ''}
+            </div>
+          `).join('')
+        : '<div class="col-span-full text-xs text-stone-400 bg-cream rounded-2xl p-3 text-center">尚未上傳活動照片</div>';
 
       const variants = act.variants || [];
       document.getElementById('detailVariantsList').innerHTML = variants.length
-        ? variants.map((v, i) => {
-          const spList = v.settingPhotos || [];
-          return `
-            <div class="rounded-2xl border border-clay bg-cream/70 p-3 space-y-2">
-              <div class="font-bold text-xs sm:text-sm text-slateInk">${escapeHtml(v.name || `玩法 ${i + 1}`)}</div>
-              ${v.note ? `<p class="text-xs text-stone-700 whitespace-pre-line">${escapeHtml(v.note)}</p>` : ''}
-              ${spList.length ? `
-                <div class="flex flex-wrap gap-2 pt-1">
-                  ${spList.map((sp, sIdx) => `
-                    <img src="${sp}" onclick="openLightbox('${sp.replace(/'/g, "\\'")}', '${escapeHtml((v.name || '玩法') + ' Setting #' + (sIdx + 1))}')"
-                      class="w-24 h-18 rounded-xl object-cover border border-clay cursor-zoom-in" />
+        ? variants.map((v, idx) => `
+            <div class="rounded-2xl border border-clay bg-warm/50 p-3.5 space-y-2">
+              <div class="font-bold text-slateInk text-xs sm:text-sm">${escapeHtml(v.name || `玩法 ${idx + 1}`)}</div>
+              <p class="text-xs text-stone-700 whitespace-pre-line">${escapeHtml(v.note || '')}</p>
+              ${(v.settingPhotos || []).length ? `
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                  ${v.settingPhotos.map(sp => `
+                    <img src="${escapeHtml(sp.url)}" onclick="openLightbox('${escapeHtml(sp.url)}', '${escapeHtml(v.name || '')}')"
+                      class="w-full h-20 object-cover rounded-xl border border-clay cursor-pointer" />
                   `).join('')}
                 </div>
               ` : ''}
             </div>
-          `;
-        }).join('')
-        : '<p class="text-xs text-stone-400">尚未新增延伸玩法或桌遊玩法</p>';
+          `).join('')
+        : '<div class="text-xs text-stone-400">尚未新增延伸玩法</div>';
 
       document.getElementById('detailEditBtn').onclick = () => {
         closeDetailModal();
         openActivityModal(act.id);
       };
-      document.getElementById('detailDeleteBtn').onclick = () => deleteActivity(act.id);
+      document.getElementById('detailDeleteBtn').onclick = () => {
+        activities = activities.filter(a => a.id !== act.id);
+        persistState();
+        closeDetailModal();
+        renderDomainTabs();
+        renderContent();
+        showToast('已刪除活動');
+      };
 
       document.getElementById('detailModal').classList.remove('hidden');
     }
@@ -1140,35 +1073,31 @@
       document.getElementById('detailModal').classList.add('hidden');
     }
 
-    // ---------- 新增／編輯活動 Modal ----------
-    function openActivityModal(id = null, preset = null) {
-      editingActivityId = id;
-      const form = document.getElementById('activityForm');
-      form.reset();
+    // ==================== 新增／編輯活動 Modal ====================
+    function openActivityModal(activityId = null) {
+      editingActivityId = activityId;
+      const domainSelect = document.getElementById('actDomain');
+      domainSelect.innerHTML = Object.values(DOMAINS).map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
 
-      const domSelect = document.getElementById('actDomain');
-      domSelect.innerHTML = Object.values(DOMAINS).map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
-
-      if (id) {
-        const act = activities.find(a => a.id === id);
+      if (activityId) {
+        const act = activities.find(a => a.id === activityId);
         if (!act) return;
         document.getElementById('activityModalTitle').textContent = '✏️ 編輯治療活動／教具';
         document.getElementById('actTitle').value = act.title || '';
         document.getElementById('actAge').value = act.age || '';
-        domSelect.value = act.domain || currentDomain;
-        populateSubcatSelect(act.subcat);
+        domainSelect.value = act.domain || uiPrefs.domain;
+        populateSubcatSelect(act.subcat || '');
         document.getElementById('actTags').value = (act.tags || []).join(', ');
         document.getElementById('actGoal').value = act.goal || '';
-        tempPhotos = structuredClone(act.photos || []);
-        tempVariants = structuredClone(act.variants || []);
+        draftPhotos = cloneData(act.photos || []);
+        draftVariants = cloneData(act.variants || []);
       } else {
         document.getElementById('activityModalTitle').textContent = '＋ 新增治療活動／教具';
-        domSelect.value = preset?.domain || currentDomain;
-        populateSubcatSelect(currentSubcat !== 'ALL' ? currentSubcat : '');
-        tempPhotos = preset?.photos ? structuredClone(preset.photos) : [];
-        tempVariants = preset?.variants ? structuredClone(preset.variants) : [
-          { id: 'var-' + Date.now(), name: '玩法 1', note: '', settingPhotos: [] }
-        ];
+        document.getElementById('activityForm').reset();
+        domainSelect.value = uiPrefs.domain;
+        populateSubcatSelect(uiPrefs.subcat !== 'ALL' ? uiPrefs.subcat : '');
+        draftPhotos = [];
+        draftVariants = [{ id: `v-${Date.now()}`, name: '玩法 1：基礎版', note: '', settingPhotos: [] }];
       }
 
       renderPhotosEditor();
@@ -1181,691 +1110,565 @@
       editingActivityId = null;
     }
 
-    function populateSubcatSelect(selected = '') {
-      const domId = document.getElementById('actDomain').value;
-      const cats = customCategories[domId] || [];
-      const subSelect = document.getElementById('actSubcat');
-      const opts = ['未分類', ...cats];
-      subSelect.innerHTML = opts.map(c => `<option value="${escapeHtml(c)}" ${c === selected ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    function populateSubcatSelect(selectedValue = '') {
+      const domainId = document.getElementById('actDomain').value;
+      const subs = [...getSubcategories(domainId), '未分類'];
+      const sel = document.getElementById('actSubcat');
+      sel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (selectedValue && subs.includes(selectedValue)) sel.value = selectedValue;
     }
 
-    function compressImage(file, maxW = 720, quality = 0.72) {
-      return new Promise(resolve => {
+    function readFilesAsDataURLs(fileList, cb) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      let done = 0;
+      const results = [];
+      files.forEach(file => {
         const reader = new FileReader();
         reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            const ratio = Math.min(1, maxW / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.width * ratio));
-            canvas.height = Math.max(1, Math.round(img.height * ratio));
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.src = e.target.result;
+          results.push({ url: e.target.result, caption: file.name.replace(/\.[^.]+$/, '') });
+          done++;
+          if (done === files.length) cb(results);
         };
         reader.readAsDataURL(file);
       });
     }
 
-    async function handlePhotoUpload(e) {
-      const files = Array.from(e.target.files || []);
-      for (const f of files) {
-        const data = await compressImage(f, 720, 0.72);
-        tempPhotos.push({ data, caption: '' });
-      }
-      e.target.value = '';
-      renderPhotosEditor();
+    function handlePhotoUpload(event) {
+      readFilesAsDataURLs(event.target.files, items => {
+        draftPhotos.push(...items);
+        renderPhotosEditor();
+      });
+      event.target.value = '';
     }
 
     function renderPhotosEditor() {
-      const box = document.getElementById('photosEditorList');
-      if (!tempPhotos.length) {
-        box.innerHTML = '<div class="col-span-full text-xs text-stone-400">尚未新增活動照片</div>';
+      const el = document.getElementById('photosEditorList');
+      if (!draftPhotos.length) {
+        el.innerHTML = '<div class="col-span-full text-xs text-stone-400 text-center py-2">尚未上傳照片</div>';
         return;
       }
-      box.innerHTML = tempPhotos.map((p, idx) => `
-        <div class="flex items-center gap-2 bg-white rounded-xl p-2 border border-clay">
-          <img src="${p.data}" class="w-14 h-14 rounded-lg object-cover border border-clay shrink-0" />
-          <input type="text" value="${escapeHtml(p.caption || '')}" oninput="tempPhotos[${idx}].caption = this.value"
-            placeholder="照片說明（如：內容物）" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-clay/70 text-xs" />
-          <button type="button" onclick="tempPhotos.splice(${idx}, 1); renderPhotosEditor();"
-            class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-xs shrink-0">✕</button>
+      el.innerHTML = draftPhotos.map((p, idx) => `
+        <div class="flex items-center gap-2 bg-white border border-clay rounded-xl p-2">
+          <img src="${escapeHtml(p.url)}" class="w-14 h-14 rounded-lg object-cover shrink-0 border border-clay/50" />
+          <div class="flex-1 min-w-0 space-y-1">
+            <input type="text" value="${escapeHtml(p.caption || '')}" oninput="draftPhotos[${idx}].caption = this.value"
+              placeholder="照片說明（如：內容物）" class="w-full px-2 py-1 rounded-lg border border-clay text-xs" />
+            <button type="button" onclick="draftPhotos.splice(${idx},1); renderPhotosEditor();" class="text-[11px] text-rose-600 hover:underline">移除</button>
+          </div>
         </div>
       `).join('');
     }
 
     function addVariantRow() {
-      const nextNum = tempVariants.length + 1;
-      tempVariants.push({
-        id: 'var-' + Date.now() + '-' + nextNum,
-        name: `玩法 ${nextNum}`,
-        note: '',
-        settingPhotos: []
-      });
+      const nextNum = draftVariants.length + 1;
+      draftVariants.push({ id: `v-${Date.now()}-${nextNum}`, name: `玩法 ${nextNum}：`, note: '', settingPhotos: [] });
       renderVariantsEditor();
     }
 
-    async function handleVariantSettingPhoto(e, vIdx) {
-      const files = Array.from(e.target.files || []);
-      if (!tempVariants[vIdx].settingPhotos) tempVariants[vIdx].settingPhotos = [];
-      for (const f of files) {
-        const imgData = await compressImage(f, 720, 0.72);
-        tempVariants[vIdx].settingPhotos.push(imgData);
-      }
-      e.target.value = '';
-      renderVariantsEditor();
+    function handleVariantPhotoUpload(vIdx, event) {
+      readFilesAsDataURLs(event.target.files, items => {
+        draftVariants[vIdx].settingPhotos = draftVariants[vIdx].settingPhotos || [];
+        draftVariants[vIdx].settingPhotos.push(...items);
+        renderVariantsEditor();
+      });
+      event.target.value = '';
     }
 
     function renderVariantsEditor() {
-      const box = document.getElementById('variantsEditorList');
-      if (!tempVariants.length) {
-        box.innerHTML = '<div class="text-xs text-stone-400">尚未新增玩法，可點擊上方「＋ 新增玩法」。</div>';
-        return;
-      }
-      box.innerHTML = tempVariants.map((v, idx) => {
-        const spList = v.settingPhotos || [];
-        return `
-          <div class="bg-white rounded-2xl p-3 border border-clay space-y-2">
-            <div class="flex items-center gap-2">
-              <input type="text" value="${escapeHtml(v.name || '')}" oninput="tempVariants[${idx}].name = this.value"
-                placeholder="玩法名稱（例如：玩法 ${idx + 1}）"
-                class="flex-1 px-2.5 py-1.5 rounded-xl border border-clay text-xs sm:text-sm font-bold" />
-              <button type="button" onclick="tempVariants.splice(${idx}, 1); renderVariantsEditor();"
-                class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">刪除</button>
-            </div>
-            <textarea rows="2" oninput="tempVariants[${idx}].note = this.value"
-              placeholder="玩法步驟、調整重點或 Setting 擺放說明..."
-              class="w-full px-2.5 py-1.5 rounded-xl border border-clay text-xs">${escapeHtml(v.note || '')}</textarea>
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-stone-600">此玩法 Setting 照片</span>
-                <label class="px-2.5 py-1 rounded-lg bg-warm hover:bg-clay/60 border border-clay text-[11px] font-semibold cursor-pointer">
-                  ＋ 新增 Setting 照片
-                  <input type="file" accept="image/*" multiple onchange="handleVariantSettingPhoto(event, ${idx})" class="hidden" />
-                </label>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                ${spList.map((sp, sIdx) => `
-                  <div class="relative w-20 h-16 rounded-lg overflow-hidden border border-clay">
-                    <img src="${sp}" class="w-full h-full object-cover" />
-                    <button type="button" onclick="tempVariants[${idx}].settingPhotos.splice(${sIdx}, 1); renderVariantsEditor();"
-                      class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
+      const el = document.getElementById('variantsEditorList');
+      el.innerHTML = draftVariants.map((v, idx) => `
+        <div class="bg-white border border-clay rounded-2xl p-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${escapeHtml(v.name || '')}" oninput="draftVariants[${idx}].name = this.value"
+              placeholder="玩法名稱（例如：玩法 1：簡化版）" class="flex-1 px-2.5 py-1.5 rounded-xl border border-clay text-xs font-bold" />
+            <button type="button" onclick="draftVariants.splice(${idx},1); renderVariantsEditor();" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">刪除</button>
           </div>
-        `;
-      }).join('');
+          <textarea rows="2" oninput="draftVariants[${idx}].note = this.value" placeholder="玩法規則、調整方向或觀察重點..."
+            class="w-full px-2.5 py-1.5 rounded-xl border border-clay text-xs">${escapeHtml(v.note || '')}</textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-2.5 py-1 rounded-lg bg-cream border border-clay text-[11px] font-semibold cursor-pointer hover:bg-warm">
+              ＋ Setting 照片
+              <input type="file" accept="image/*" multiple onchange="handleVariantPhotoUpload(${idx}, event)" class="hidden" />
+            </label>
+            ${(v.settingPhotos || []).map((sp, sIdx) => `
+              <div class="relative">
+                <img src="${escapeHtml(sp.url)}" class="w-12 h-12 rounded-lg object-cover border border-clay" />
+                <button type="button" onclick="draftVariants[${idx}].settingPhotos.splice(${sIdx},1); renderVariantsEditor();"
+                  class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] leading-none">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
     }
 
-    function saveActivity(e) {
-      e.preventDefault();
+    function saveActivity(event) {
+      event.preventDefault();
       const title = document.getElementById('actTitle').value.trim();
       if (!title) return;
-
+      const domain = document.getElementById('actDomain').value;
+      const subcat = document.getElementById('actSubcat').value;
+      const age = document.getElementById('actAge').value.trim();
+      const goal = document.getElementById('actGoal').value.trim();
       const tags = document.getElementById('actTags').value
         .split(/[,，\s]+/)
-        .map(t => t.replace(/^#/, '').trim())
+        .map(s => s.replace(/^#/, '').trim())
         .filter(Boolean);
 
-      const cleanVariants = tempVariants
-        .map((v, i) => ({
-          id: v.id || ('var-' + Date.now() + '-' + i),
-          name: (v.name || '').trim() || `玩法 ${i + 1}`,
-          note: (v.note || '').trim(),
-          settingPhotos: v.settingPhotos || []
-        }))
-        .filter(v => v.name || v.note || v.settingPhotos.length);
-
-      const payload = {
-        id: editingActivityId || ('act-' + Date.now()),
+      const record = {
+        id: editingActivityId || `act-${Date.now()}`,
         title,
-        age: document.getElementById('actAge').value.trim(),
-        domain: document.getElementById('actDomain').value,
-        subcat: document.getElementById('actSubcat').value,
+        domain,
+        subcat,
+        age,
+        goal,
         tags,
-        goal: document.getElementById('actGoal').value.trim(),
-        photos: tempPhotos,
-        variants: cleanVariants
+        photos: cloneData(draftPhotos),
+        variants: cloneData(draftVariants).filter(v => (v.name || '').trim() || (v.note || '').trim() || (v.settingPhotos || []).length)
       };
 
       if (editingActivityId) {
         const idx = activities.findIndex(a => a.id === editingActivityId);
-        if (idx !== -1) activities[idx] = payload;
+        if (idx >= 0) activities[idx] = record;
+        else activities.unshift(record);
+        showToast('已更新活動');
       } else {
-        activities.unshift(payload);
+        activities.unshift(record);
+        showToast('已新增活動');
       }
 
-      currentDomain = payload.domain;
-      currentSubcat = 'ALL';
-      saveStorage();
+      uiPrefs.domain = domain;
+      persistState();
       closeActivityModal();
       renderDomainTabs();
-      renderSubcategories();
+      renderSubcatBar();
+      renderSensoryWorkspace();
       renderContent();
-      showToast('已儲存活動紀錄！');
     }
 
-    function deleteActivity(id) {
-      activities = activities.filter(a => a.id !== id);
-      saveStorage();
-      closeDetailModal();
-      renderDomainTabs();
-      renderContent();
-      showToast('已刪除活動');
-    }
-
-    // ---------- 分類細項管理 Modal ----------
+    // ==================== 分類細項管理 Modal ====================
     function openCategoryModal() {
       const sel = document.getElementById('catModalDomainSelect');
-      sel.innerHTML = Object.values(DOMAINS).map(d => `<option value="${d.id}" ${d.id === currentDomain ? 'selected' : ''}>${d.icon} ${d.name}</option>`).join('');
+      sel.innerHTML = Object.values(DOMAINS).map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
+      sel.value = uiPrefs.domain;
       renderCategoryManagerList();
       document.getElementById('categoryModal').classList.remove('hidden');
     }
 
     function closeCategoryModal() {
       document.getElementById('categoryModal').classList.add('hidden');
-      renderSubcategories();
+      renderSubcatBar();
       renderContent();
     }
 
     function renderCategoryManagerList() {
-      const domId = document.getElementById('catModalDomainSelect').value;
-      const list = customCategories[domId] || [];
-      const container = document.getElementById('categoryManagerList');
-      if (!list.length) {
-        container.innerHTML = '<div class="text-xs text-stone-400 py-3 text-center">此主題尚無自訂細項</div>';
-        return;
-      }
-      container.innerHTML = list.map((cat, idx) => `
-        <div class="flex items-center gap-2 bg-cream rounded-xl px-3 py-2 border border-clay/70">
-          <input type="text" id="catEditInput-${idx}" value="${escapeHtml(cat)}"
-            class="flex-1 px-2 py-1 rounded-lg border border-clay bg-white text-xs sm:text-sm" />
-          <button type="button" onclick="renameSubcategory('${domId}', ${idx})"
-            class="px-2.5 py-1 rounded-lg bg-sage text-white text-xs font-semibold hover:bg-sage/90">改名</button>
-          <button type="button" onclick="deleteSubcategory('${domId}', ${idx})"
-            class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">刪除</button>
-        </div>
-      `).join('');
+      const domainId = document.getElementById('catModalDomainSelect').value;
+      const base = DEFAULT_CATEGORIES[domainId] || [];
+      const extra = customCategories[domainId] || [];
+      const list = document.getElementById('categoryManagerList');
+
+      list.innerHTML = [
+        ...base.map(s => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-cream border border-clay/60 text-xs">
+            <span class="font-semibold text-slateInk">${escapeHtml(s)}</span>
+            <span class="text-stone-400">預設</span>
+          </div>
+        `),
+        ...extra.map((s, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-clay text-xs">
+            <span class="font-semibold text-slateInk">${escapeHtml(s)}</span>
+            <button type="button" onclick="removeSubcategory('${domainId}', ${idx})" class="text-rose-600 hover:underline font-semibold">刪除</button>
+          </div>
+        `)
+      ].join('');
     }
 
     function addSubcategory() {
-      const domId = document.getElementById('catModalDomainSelect').value;
+      const domainId = document.getElementById('catModalDomainSelect').value;
       const input = document.getElementById('newSubcatInput');
-      const val = (input.value || '').trim();
-      if (!val) return;
-      if (!customCategories[domId]) customCategories[domId] = [];
-      if (customCategories[domId].includes(val)) {
-        showToast('此細項已存在');
-        return;
+      const name = input.value.trim();
+      if (!name) return;
+      customCategories[domainId] = customCategories[domainId] || [];
+      if (!getSubcategories(domainId).includes(name)) {
+        customCategories[domainId].push(name);
+        persistState();
       }
-      customCategories[domId].push(val);
       input.value = '';
-      saveStorage();
       renderCategoryManagerList();
-      renderSubcategories();
       showToast('已新增細項');
     }
 
-    function renameSubcategory(domId, idx) {
-      const input = document.getElementById(`catEditInput-${idx}`);
-      const newName = (input?.value || '').trim();
-      const oldName = customCategories[domId][idx];
-      if (!newName || newName === oldName) return;
-      customCategories[domId][idx] = newName;
-      activities.forEach(a => {
-        if (a.domain === domId && a.subcat === oldName) a.subcat = newName;
-      });
-      saveStorage();
+    function removeSubcategory(domainId, idx) {
+      customCategories[domainId].splice(idx, 1);
+      persistState();
       renderCategoryManagerList();
-      renderSubcategories();
-      showToast('已更新細項名稱');
     }
 
-    function deleteSubcategory(domId, idx) {
-      const target = customCategories[domId][idx];
-      customCategories[domId].splice(idx, 1);
-      activities.forEach(a => {
-        if (a.domain === domId && a.subcat === target) a.subcat = '未分類';
-      });
-      if (currentSubcat === target) currentSubcat = 'ALL';
-      saveStorage();
-      renderCategoryManagerList();
-      renderSubcategories();
-      showToast('已刪除細項，原活動歸為「未分類」');
+    // ==================== 感統 2D/3D 擺放畫布 ====================
+    function getAllEquipment() {
+      return [...DEFAULT_EQUIPMENT, ...customItems];
     }
 
-    // ---------- 感統 2D/3D 擺放畫布 ----------
-    function getAllEquipmentItems() {
-      return [...BUILTIN_ITEMS, ...customItems];
-    }
-
-    function renderPalette() {
-      const pal = document.getElementById('equipmentPalette');
-      if (!pal) return;
-      const all = getAllEquipmentItems();
-      const iconBoxH = uiPrefs.iconSize === 'sm' ? 'h-10' : uiPrefs.iconSize === 'lg' ? 'h-16' : 'h-12';
-
-      pal.innerHTML = all.map(item => `
-        <button type="button" onclick="addItemToCanvas('${item.id}')"
-          class="bg-cream hover:bg-warm border border-clay rounded-xl p-2 flex flex-col items-center justify-center gap-1 transition active:scale-[0.98]">
-          <div class="${iconBoxH} w-full flex items-center justify-center">
-            ${renderItemVisualHtml(item)}
-          </div>
-          <span class="text-[11px] font-semibold text-slateInk truncate w-full text-center">${escapeHtml(item.name)}</span>
+    function renderEquipmentPalette() {
+      const palette = document.getElementById('equipmentPalette');
+      const items = getAllEquipment();
+      palette.innerHTML = items.map(eq => `
+        <button type="button" onclick="addEquipmentToCanvas('${eq.id}')"
+          class="flex flex-col items-center justify-center gap-1 p-2 rounded-2xl border border-clay bg-cream/60 hover:bg-warm transition text-center">
+          ${eq.photo
+            ? `<img src="${escapeHtml(eq.photo)}" class="w-11 h-11 rounded-xl object-cover border border-clay/60" />`
+            : `<div class="w-11 h-11 rounded-xl flex items-center justify-center text-white text-[11px] font-bold shadow-sm" style="background:${escapeHtml(eq.color || '#5E8C76')}">${escapeHtml(eq.shortText || eq.name.slice(0, 3))}</div>`
+          }
+          <span class="text-[11px] font-semibold text-slateInk line-clamp-1">${escapeHtml(eq.name)}</span>
         </button>
       `).join('');
     }
 
-    function renderItemVisualHtml(item) {
-      if (!item) return '';
-      if (item.svg) return item.svg;
-      if (item.photo) {
-        return `<img src="${item.photo}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain rounded-lg" />`;
-      }
-      const shape = item.shape || 'roundRect';
-      const color = item.color || '#5E8C76';
-      const txt = escapeHtml(item.shortText || item.name || '');
-      let shapeSvg = `<rect x="10" y="14" width="60" height="52" rx="14" fill="${color}" stroke="#2B303A" stroke-width="2.5"/>`;
-      if (shape === 'circle') {
-        shapeSvg = `<circle cx="40" cy="40" r="28" fill="${color}" stroke="#2B303A" stroke-width="2.5"/>`;
-      } else if (shape === 'square') {
-        shapeSvg = `<rect x="14" y="14" width="52" height="52" rx="4" fill="${color}" stroke="#2B303A" stroke-width="2.5"/>`;
-      } else if (shape === 'triangle') {
-        shapeSvg = `<polygon points="40,12 70,64 10,64" fill="${color}" stroke="#2B303A" stroke-width="2.5"/>`;
-      } else if (shape === 'star') {
-        shapeSvg = `<polygon points="40,10 49,29 70,32 54,47 58,68 40,58 22,68 26,47 10,32 31,29" fill="${color}" stroke="#2B303A" stroke-width="2.5"/>`;
-      }
-      return `
-        <svg viewBox="0 0 80 80" class="w-full h-full">
-          ${shapeSvg}
-          <text x="40" y="44" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="bold" stroke="#2B303A" stroke-width="0.6" paint-order="stroke">${txt}</text>
-        </svg>
-      `;
-    }
-
-    function addItemToCanvas(itemId) {
-      const def = getAllEquipmentItems().find(i => i.id === itemId);
-      if (!def) return;
-      const stage = document.getElementById('stageWrapper');
-      const w = stage.clientWidth || 500;
-      const h = stage.clientHeight || 380;
-      const maxZ = placedItems.reduce((m, it) => Math.max(m, it.zIndex || 1), 1);
-
-      const newObj = {
-        uid: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        itemId: def.id,
-        x: Math.round(w * 0.35 + (Math.random() - 0.5) * 90),
-        y: Math.round(h * 0.35 + (Math.random() - 0.5) * 90),
+    function addEquipmentToCanvas(eqId) {
+      const eq = getAllEquipment().find(e => e.id === eqId);
+      if (!eq) return;
+      const wrapper = document.getElementById('stageWrapper');
+      const w = wrapper.clientWidth || 500;
+      const h = wrapper.clientHeight || 400;
+      const item = {
+        id: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        eqId: eq.id,
+        name: eq.name,
+        photo: eq.photo || '',
+        shape: eq.shape || 'roundRect',
+        color: eq.color || '#5E8C76',
+        shortText: eq.shortText || eq.name.slice(0, 3),
+        x: Math.max(40, w * 0.5 + (Math.random() - 0.5) * 120),
+        y: Math.max(40, h * 0.5 + (Math.random() - 0.5) * 120),
         rotation: 0,
         flipX: 1,
         flipY: 1,
         scale: 1,
         level: 1,
-        zIndex: maxZ + 1
+        z: canvasItems.length + 1
       };
-      placedItems.push(newObj);
-      selectedItemId = newObj.uid;
-      renderPlacedItems();
+      canvasItems.push(item);
+      selectedItemId = item.id;
+      setCanvasTool('select');
+      renderCanvasItems();
       updateSelectedToolbar();
     }
 
-    function renderPlacedItems() {
+    function renderCanvasItems() {
       const layer = document.getElementById('itemsLayer');
-      const hint = document.getElementById('emptyCanvasHint');
-      hint.classList.toggle('hidden', placedItems.length > 0);
+      document.getElementById('emptyCanvasHint').classList.toggle('hidden', canvasItems.length > 0 || strokes.length > 0);
+      const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
 
-      const sorted = [...placedItems].sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
-      layer.innerHTML = sorted.map(obj => {
-        const def = getAllEquipmentItems().find(i => i.id === obj.itemId);
-        if (!def) return '';
-        const isSel = obj.uid === selectedItemId;
-        const lvl = obj.level || 1;
-        const shadowClass = lvl === 3 ? 'level-3-shadow' : lvl === 2 ? 'level-2-shadow' : 'level-1-shadow';
-        const liftOffsetY = (lvl - 1) * -6;
-        const baseSize = uiPrefs.iconSize === 'sm' ? 64 : uiPrefs.iconSize === 'lg' ? 96 : 80;
-        const sizePx = Math.round(baseSize * (obj.scale || 1));
-
+      layer.innerHTML = sorted.map(it => {
+        const isSel = it.id === selectedItemId;
+        const levelClass = it.level === 3 ? 'level-3-shadow' : it.level === 2 ? 'level-2-shadow' : 'level-1-shadow';
+        const shapeClass = it.shape === 'circle' ? 'rounded-full' : 'rounded-2xl';
         return `
-          <div data-uid="${obj.uid}"
-            onpointerdown="onItemPointerDown(event, '${obj.uid}')"
-            style="left:${obj.x}px; top:${obj.y}px; width:${sizePx}px; height:${sizePx}px; z-index:${obj.zIndex || 1};"
-            class="absolute cursor-grab active:cursor-grabbing ${isSel ? 'ring-2 ring-terracotta rounded-2xl bg-terracotta/5' : ''}">
-            <div style="transform: translateY(${liftOffsetY}px) rotate(${obj.rotation || 0}deg) scale(${obj.flipX || 1}, ${obj.flipY || 1});"
-              class="w-full h-full transition-transform duration-150 ${shadowClass}">
-              ${renderItemVisualHtml(def)}
-            </div>
-            ${lvl > 1 ? `<span class="pointer-events-none absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-slateInk text-white text-[10px] font-bold shadow">L${lvl}</span>` : ''}
+          <div data-id="${it.id}"
+            onpointerdown="onItemPointerDown(event, '${it.id}')"
+            style="
+              left:${it.x}px;
+              top:${it.y}px;
+              z-index:${it.z};
+              transform:translate(-50%,-50%) rotate(${it.rotation}deg) scale(${it.scale * it.flipX}, ${it.scale * it.flipY});
+            "
+            class="absolute cursor-grab active:cursor-grabbing ${levelClass} ${isSel ? 'ring-2 ring-terracotta ring-offset-2 rounded-2xl' : ''}">
+            ${it.photo
+              ? `<img src="${escapeHtml(it.photo)}" alt="${escapeHtml(it.name)}" class="w-20 h-20 object-cover rounded-2xl border-2 border-white pointer-events-none" />`
+              : `<div class="w-20 h-20 ${shapeClass} border-2 border-white flex flex-col items-center justify-center text-white font-bold text-xs px-1 pointer-events-none" style="background:${escapeHtml(it.color)}">
+                   <span>${escapeHtml(it.shortText)}</span>
+                   <span class="text-[9px] opacity-85 mt-0.5">L${it.level}</span>
+                 </div>`
+            }
           </div>
         `;
       }).join('');
+      updateSelectedToolbar();
     }
 
-    function onItemPointerDown(e, uid) {
+    function onItemPointerDown(event, id) {
       if (canvasTool !== 'select') return;
-      e.stopPropagation();
-      selectedItemId = uid;
-      const obj = placedItems.find(i => i.uid === uid);
-      if (!obj) return;
-      const maxZ = placedItems.reduce((m, it) => Math.max(m, it.zIndex || 1), 1);
-      obj.zIndex = maxZ + 1;
-      draggingState = {
-        uid,
-        startX: e.clientX,
-        startY: e.clientY,
-        origX: obj.x,
-        origY: obj.y
-      };
-      renderPlacedItems();
-      updateSelectedToolbar();
+      event.stopPropagation();
+      selectedItemId = id;
+      const item = canvasItems.find(i => i.id === id);
+      if (!item) return;
+      draggingItem = { id, startX: event.clientX, startY: event.clientY, origX: item.x, origY: item.y };
+      renderCanvasItems();
     }
 
     function updateSelectedToolbar() {
       const bar = document.getElementById('selectedItemToolbar');
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) {
+      const item = canvasItems.find(i => i.id === selectedItemId);
+      if (!item) {
         bar.classList.add('hidden');
         bar.classList.remove('flex');
         return;
       }
       bar.classList.remove('hidden');
       bar.classList.add('flex');
-      [1, 2, 3].forEach(l => {
-        const b = document.getElementById('lvlBtn-' + l);
-        if (!b) return;
-        b.className = (obj.level || 1) === l
-          ? 'px-2 py-1 rounded-lg border border-slateInk bg-slateInk text-white font-bold'
-          : 'px-2 py-1 rounded-lg border border-clay bg-white text-slateInk font-bold';
+      [1, 2, 3].forEach(lvl => {
+        const btn = document.getElementById(`lvlBtn-${lvl}`);
+        btn.className = `px-2 py-1 rounded-lg border font-bold ${
+          item.level === lvl ? 'bg-slateInk text-white border-slateInk' : 'bg-white text-slateInk border-clay'
+        }`;
       });
     }
 
     function rotateSelected(deg) {
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) return;
-      obj.rotation = ((obj.rotation || 0) + deg) % 360;
-      renderPlacedItems();
+      const it = canvasItems.find(i => i.id === selectedItemId);
+      if (!it) return;
+      it.rotation = (it.rotation + deg) % 360;
+      renderCanvasItems();
     }
 
     function flipSelected(axis) {
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) return;
-      if (axis === 'x') obj.flipX = (obj.flipX || 1) * -1;
-      if (axis === 'y') obj.flipY = (obj.flipY || 1) * -1;
-      renderPlacedItems();
+      const it = canvasItems.find(i => i.id === selectedItemId);
+      if (!it) return;
+      if (axis === 'x') it.flipX *= -1;
+      else it.flipY *= -1;
+      renderCanvasItems();
     }
 
     function scaleSelected(delta) {
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) return;
-      obj.scale = Math.min(2.2, Math.max(0.5, Number(((obj.scale || 1) + delta).toFixed(2))));
-      renderPlacedItems();
+      const it = canvasItems.find(i => i.id === selectedItemId);
+      if (!it) return;
+      it.scale = Math.max(0.45, Math.min(2.2, +(it.scale + delta).toFixed(2)));
+      renderCanvasItems();
     }
 
     function setLevelSelected(lvl) {
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) return;
-      obj.level = lvl;
-      renderPlacedItems();
-      updateSelectedToolbar();
+      const it = canvasItems.find(i => i.id === selectedItemId);
+      if (!it) return;
+      it.level = lvl;
+      renderCanvasItems();
     }
 
     function layerSelected(dir) {
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) return;
-      if (dir === 'front') {
-        const maxZ = placedItems.reduce((m, it) => Math.max(m, it.zIndex || 1), 1);
-        obj.zIndex = maxZ + 1;
-      } else {
-        obj.zIndex = Math.max(1, (obj.zIndex || 1) - 1);
-      }
-      renderPlacedItems();
+      const it = canvasItems.find(i => i.id === selectedItemId);
+      if (!it) return;
+      const maxZ = Math.max(1, ...canvasItems.map(i => i.z));
+      const minZ = Math.min(1, ...canvasItems.map(i => i.z));
+      it.z = dir === 'front' ? maxZ + 1 : minZ - 1;
+      renderCanvasItems();
     }
 
     function duplicateSelected() {
-      const obj = placedItems.find(i => i.uid === selectedItemId);
-      if (!obj) return;
-      const maxZ = placedItems.reduce((m, it) => Math.max(m, it.zIndex || 1), 1);
-      const copy = {
-        ...structuredClone(obj),
-        uid: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
-        x: obj.x + 24,
-        y: obj.y + 24,
-        zIndex: maxZ + 1
-      };
-      placedItems.push(copy);
-      selectedItemId = copy.uid;
-      renderPlacedItems();
-      updateSelectedToolbar();
+      const it = canvasItems.find(i => i.id === selectedItemId);
+      if (!it) return;
+      const copy = { ...cloneData(it), id: `ci-${Date.now()}`, x: it.x + 24, y: it.y + 24, z: canvasItems.length + 1 };
+      canvasItems.push(copy);
+      selectedItemId = copy.id;
+      renderCanvasItems();
     }
 
     function deleteSelected() {
-      if (!selectedItemId) return;
-      placedItems = placedItems.filter(i => i.uid !== selectedItemId);
+      canvasItems = canvasItems.filter(i => i.id !== selectedItemId);
       selectedItemId = null;
-      renderPlacedItems();
-      updateSelectedToolbar();
+      renderCanvasItems();
     }
 
     function setCanvasTool(tool) {
       canvasTool = tool;
-      const drawCanvas = document.getElementById('drawCanvas');
+      const canvas = document.getElementById('drawCanvas');
+      canvas.classList.toggle('pointer-events-none', tool === 'select');
       ['select', 'arrow', 'highlight', 'eraser'].forEach(t => {
-        const btn = document.getElementById('tool-' + t);
-        if (!btn) return;
-        btn.className = t === tool
-          ? 'px-2.5 py-1.5 rounded-xl font-semibold border border-slateInk bg-slateInk text-white transition'
-          : 'px-2.5 py-1.5 rounded-xl font-semibold border border-clay bg-white text-slateInk hover:bg-warm transition';
+        const btn = document.getElementById(`tool-${t}`);
+        btn.className = `px-2.5 py-1.5 rounded-xl font-semibold border transition ${
+          t === tool ? 'bg-slateInk text-white border-slateInk' : 'bg-white text-slateInk border-clay hover:bg-warm'
+        }`;
       });
-      drawCanvas.style.pointerEvents = tool === 'select' ? 'none' : 'auto';
     }
 
     function resizeDrawCanvas() {
-      const stage = document.getElementById('stageWrapper');
+      const wrapper = document.getElementById('stageWrapper');
       const canvas = document.getElementById('drawCanvas');
-      if (!stage || !canvas || stage.clientWidth === 0) return;
-      const temp = document.createElement('canvas');
-      temp.width = canvas.width;
-      temp.height = canvas.height;
-      temp.getContext('2d').drawImage(canvas, 0, 0);
-
-      canvas.width = stage.clientWidth;
-      canvas.height = stage.clientHeight;
-      canvas.getContext('2d').drawImage(temp, 0, 0);
+      if (!wrapper || !canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      redrawStrokes();
     }
 
-    function initCanvasEvents() {
-      const stage = document.getElementById('stageWrapper');
-      const drawCanvas = document.getElementById('drawCanvas');
+    function redrawStrokes() {
+      const canvas = document.getElementById('drawCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const wrapper = document.getElementById('stageWrapper');
+      ctx.clearRect(0, 0, wrapper.clientWidth, wrapper.clientHeight);
 
-      stage.addEventListener('pointerdown', e => {
-        if (canvasTool === 'select') {
-          if (e.target === stage || e.target === document.getElementById('itemsLayer')) {
-            selectedItemId = null;
-            renderPlacedItems();
-            updateSelectedToolbar();
-          }
-        }
-      });
-
-      window.addEventListener('pointermove', e => {
-        if (!draggingState) return;
-        const obj = placedItems.find(i => i.uid === draggingState.uid);
-        if (!obj) return;
-        const stage = document.getElementById('stageWrapper');
-        const maxX = Math.max(0, stage.clientWidth - 40);
-        const maxY = Math.max(0, stage.clientHeight - 40);
-        obj.x = Math.min(maxX, Math.max(0, draggingState.origX + (e.clientX - draggingState.startX)));
-        obj.y = Math.min(maxY, Math.max(0, draggingState.origY + (e.clientY - draggingState.startY)));
-        renderPlacedItems();
-      });
-
-      window.addEventListener('pointerup', () => {
-        draggingState = null;
-      });
-
-      drawCanvas.addEventListener('pointerdown', e => {
-        if (canvasTool === 'select') return;
-        isDrawing = true;
-        const rect = drawCanvas.getBoundingClientRect();
-        lastDrawPt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      });
-
-      drawCanvas.addEventListener('pointermove', e => {
-        if (!isDrawing || !lastDrawPt) return;
-        const rect = drawCanvas.getBoundingClientRect();
-        const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-        const ctx = drawCanvas.getContext('2d');
+      strokes.forEach(s => {
+        if (!s.points || s.points.length < 2) return;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        if (canvasTool === 'eraser') {
+        if (s.tool === 'eraser') {
           ctx.globalCompositeOperation = 'destination-out';
           ctx.lineWidth = 22;
-        } else if (canvasTool === 'highlight') {
-          ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
-          ctx.lineWidth = 14;
+        } else if (s.tool === 'highlight') {
+          ctx.strokeStyle = 'rgba(214, 158, 46, 0.45)';
+          ctx.lineWidth = 18;
         } else {
           ctx.strokeStyle = '#D97757';
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 3.5;
           ctx.setLineDash([8, 6]);
         }
         ctx.beginPath();
-        ctx.moveTo(lastDrawPt.x, lastDrawPt.y);
-        ctx.lineTo(pt.x, pt.y);
+        ctx.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
         ctx.stroke();
+
+        if (s.tool === 'arrow') {
+          const a = s.points[s.points.length - 2];
+          const b = s.points[s.points.length - 1];
+          const ang = Math.atan2(b.y - a.y, b.x - a.x);
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - 12 * Math.cos(ang - 0.5), b.y - 12 * Math.sin(ang - 0.5));
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - 12 * Math.cos(ang + 0.5), b.y - 12 * Math.sin(ang + 0.5));
+          ctx.stroke();
+        }
         ctx.restore();
-        lastDrawPt = pt;
+      });
+    }
+
+    function bindCanvasEvents() {
+      const wrapper = document.getElementById('stageWrapper');
+      wrapper.addEventListener('pointerdown', e => {
+        const rect = wrapper.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (canvasTool === 'select') {
+          selectedItemId = null;
+          renderCanvasItems();
+          return;
+        }
+        isDrawing = true;
+        currentStroke = { tool: canvasTool, points: [{ x, y }] };
+        strokes.push(currentStroke);
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (draggingItem) {
+          const item = canvasItems.find(i => i.id === draggingItem.id);
+          if (item) {
+            item.x = draggingItem.origX + (e.clientX - draggingItem.startX);
+            item.y = draggingItem.origY + (e.clientY - draggingItem.startY);
+            renderCanvasItems();
+          }
+          return;
+        }
+        if (isDrawing && currentStroke) {
+          const rect = wrapper.getBoundingClientRect();
+          currentStroke.points.push({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          redrawStrokes();
+        }
       });
 
       window.addEventListener('pointerup', () => {
+        draggingItem = null;
         isDrawing = false;
-        lastDrawPt = null;
+        currentStroke = null;
+        document.getElementById('emptyCanvasHint').classList.toggle('hidden', canvasItems.length > 0 || strokes.length > 0);
       });
     }
 
     function clearDrawing() {
-      const c = document.getElementById('drawCanvas');
-      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+      strokes = [];
+      redrawStrokes();
+      showToast('已清除筆跡');
     }
 
     function clearCanvasAll() {
-      placedItems = [];
+      canvasItems = [];
+      strokes = [];
       selectedItemId = null;
-      clearDrawing();
-      renderPlacedItems();
-      updateSelectedToolbar();
+      renderCanvasItems();
+      redrawStrokes();
+      showToast('已清空畫布');
     }
 
-    function exportCanvasCompositeDataUrl() {
-      const stage = document.getElementById('stageWrapper');
-      const w = stage.clientWidth || 600;
-      const h = stage.clientHeight || 400;
+    function exportCanvasDataURL() {
+      const wrapper = document.getElementById('stageWrapper');
+      const w = wrapper.clientWidth || 600;
+      const h = wrapper.clientHeight || 420;
       const out = document.createElement('canvas');
       out.width = w;
       out.height = h;
       const ctx = out.getContext('2d');
-
-      // 背景與格線
       ctx.fillStyle = '#FFFDF9';
       ctx.fillRect(0, 0, w, h);
+
       ctx.strokeStyle = 'rgba(214, 201, 180, 0.35)';
       ctx.lineWidth = 1;
-      for (let x = 0; x <= w; x += 28) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += 28) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
+      for (let x = 0; x <= w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
-      // 繪製器材
-      const sorted = [...placedItems].sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
-      const baseSize = uiPrefs.iconSize === 'sm' ? 64 : uiPrefs.iconSize === 'lg' ? 96 : 80;
-
-      sorted.forEach(obj => {
-        const def = getAllEquipmentItems().find(i => i.id === obj.itemId);
-        if (!def) return;
-        const sizePx = Math.round(baseSize * (obj.scale || 1));
-        const lvl = obj.level || 1;
-        const liftY = (lvl - 1) * -6;
-
+      const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
+      sorted.forEach(it => {
         ctx.save();
-        ctx.translate(obj.x + sizePx / 2, obj.y + sizePx / 2 + liftY);
-        ctx.rotate(((obj.rotation || 0) * Math.PI) / 180);
-        ctx.scale(obj.flipX || 1, obj.flipY || 1);
-
-        if (def.photo) {
-          const imgEl = document.querySelector(`[data-uid="${obj.uid}"] img`);
-          if (imgEl && imgEl.complete) {
-            ctx.drawImage(imgEl, -sizePx / 2, -sizePx / 2, sizePx, sizePx);
-          }
-        } else {
-          const svgMarkup = renderItemVisualHtml(def);
-          const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-          const url = URL.createObjectURL(svgBlob);
-          const tempImg = new Image();
-          tempImg.src = url;
-          // 同步繪製 fallback 色塊確保不遺漏
-          ctx.fillStyle = def.color || '#E0A96D';
-          ctx.beginPath();
-          ctx.roundRect(-sizePx * 0.35, -sizePx * 0.35, sizePx * 0.7, sizePx * 0.7, 10);
-          ctx.fill();
-          ctx.fillStyle = '#2B303A';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(def.name, 0, 4);
-          URL.revokeObjectURL(url);
-        }
+        ctx.translate(it.x, it.y);
+        ctx.rotate((it.rotation * Math.PI) / 180);
+        ctx.scale(it.scale * it.flipX, it.scale * it.flipY);
+        ctx.fillStyle = it.color || '#5E8C76';
+        ctx.beginPath();
+        ctx.roundRect(-40, -40, 80, 80, it.shape === 'circle' ? 40 : 16);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(it.shortText || it.name.slice(0, 3), 0, 0);
         ctx.restore();
-
-        if (lvl > 1) {
-          ctx.fillStyle = '#2B303A';
-          ctx.beginPath();
-          ctx.arc(obj.x + sizePx - 6, obj.y + 6 + liftY, 10, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = 'bold 10px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('L' + lvl, obj.x + sizePx - 6, obj.y + 10 + liftY);
-        }
       });
 
-      // 疊加手繪筆跡
       const drawCanvas = document.getElementById('drawCanvas');
       ctx.drawImage(drawCanvas, 0, 0, w, h);
-
       return out.toDataURL('image/png');
     }
 
     function downloadCanvasPNG() {
-      const dataUrl = exportCanvasCompositeDataUrl();
-      const title = (document.getElementById('canvasTitleInput').value || '感統器材擺放圖').trim();
+      const url = exportCanvasDataURL();
       const a = document.createElement('a');
-      a.href = dataUrl;
+      const title = (document.getElementById('canvasTitleInput').value || '感統擺放').trim();
       a.download = `${title}.png`;
+      a.href = url;
       a.click();
-      showToast('已下載 PNG 平面圖！');
+      showToast('已下載 PNG');
     }
 
     function saveCanvasAsActivity() {
-      const dataUrl = exportCanvasCompositeDataUrl();
-      const title = (document.getElementById('canvasTitleInput').value || '').trim() || '感統器材 Setting 擺放';
-      openActivityModal(null, {
+      const title = (document.getElementById('canvasTitleInput').value || `感統 Setting（${canvasItems.length} 件器材）`).trim();
+      const url = exportCanvasDataURL();
+      const names = Array.from(new Set(canvasItems.map(i => i.name)));
+      activities.unshift({
+        id: `act-setting-${Date.now()}`,
+        title,
         domain: 'sensory',
-        photos: [{ data: dataUrl, caption: '2D/3D Setting 擺放圖' }],
-        variants: [{ id: 'var-' + Date.now(), name: '玩法 1：依圖擺放操作', note: '', settingPhotos: [dataUrl] }]
+        subcat: '跨區闖關',
+        age: '3-6歲',
+        tags: names.slice(0, 5),
+        goal: `器材配置：${names.join('、') || '無'}`,
+        photos: [{ url, caption: '2D/3D Setting 配置圖' }],
+        variants: []
       });
-      document.getElementById('actTitle').value = title;
-      document.getElementById('actTags').value = '感統擺放, Setting';
+      persistState();
+      renderDomainTabs();
+      showToast('已存為感統活動卡片');
     }
 
-    // ---------- 自訂感統器材 Modal ----------
+    // ==================== 自訂感統器材 Modal ====================
     function openCustomItemModal() {
-      tempCustomPhoto = '';
       document.getElementById('ciName').value = '';
       document.getElementById('ciShortText').value = '';
-      document.getElementById('ciPhotoPreview').innerHTML = '尚未選擇照片';
+      draftCustomItemPhoto = '';
+      document.getElementById('ciPhotoPreview').textContent = '尚未選擇照片';
       switchCustomItemTab('photo');
       document.getElementById('customItemModal').classList.remove('hidden');
     }
@@ -1876,58 +1679,42 @@
 
     function switchCustomItemTab(tab) {
       customItemTab = tab;
-      document.getElementById('ciTab-photo').className = tab === 'photo'
-        ? 'py-1.5 rounded-lg bg-white text-slateInk shadow-sm transition'
-        : 'py-1.5 rounded-lg text-stone-600 transition';
-      document.getElementById('ciTab-shape').className = tab === 'shape'
-        ? 'py-1.5 rounded-lg bg-white text-slateInk shadow-sm transition'
-        : 'py-1.5 rounded-lg text-stone-600 transition';
       document.getElementById('ciPhotoPanel').classList.toggle('hidden', tab !== 'photo');
       document.getElementById('ciShapePanel').classList.toggle('hidden', tab !== 'shape');
+      document.getElementById('ciTab-photo').className = `py-1.5 rounded-lg transition ${tab === 'photo' ? 'bg-white text-slateInk shadow-sm' : 'text-stone-600'}`;
+      document.getElementById('ciTab-shape').className = `py-1.5 rounded-lg transition ${tab === 'shape' ? 'bg-white text-slateInk shadow-sm' : 'text-stone-600'}`;
     }
 
-    async function handleCustomItemPhoto(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      tempCustomPhoto = await compressImage(file, 400, 0.72);
-      document.getElementById('ciPhotoPreview').innerHTML = `<img src="${tempCustomPhoto}" class="h-full object-contain" />`;
+    function handleCustomItemPhoto(event) {
+      readFilesAsDataURLs(event.target.files, items => {
+        if (!items[0]) return;
+        draftCustomItemPhoto = items[0].url;
+        document.getElementById('ciPhotoPreview').innerHTML = `<img src="${escapeHtml(draftCustomItemPhoto)}" class="w-full h-full object-cover" />`;
+      });
     }
 
     function saveCustomItem() {
-      const name = (document.getElementById('ciName').value || '').trim();
-      if (!name) {
-        showToast('請先輸入器材名稱');
-        return;
-      }
-      if (customItemTab === 'photo') {
-        if (!tempCustomPhoto) {
-          showToast('請先選擇一張器材照片');
-          return;
-        }
-        customItems.push({ id: 'ci-' + Date.now(), name, photo: tempCustomPhoto });
-      } else {
-        customItems.push({
-          id: 'ci-' + Date.now(),
-          name,
-          shape: document.getElementById('ciShape').value,
-          color: document.getElementById('ciColor').value,
-          shortText: (document.getElementById('ciShortText').value || name).trim().slice(0, 6)
-        });
-      }
-      saveStorage();
-      renderPalette();
+      const name = document.getElementById('ciName').value.trim();
+      if (!name) return;
+      const item = {
+        id: `eq-custom-${Date.now()}`,
+        name,
+        photo: customItemTab === 'photo' ? draftCustomItemPhoto : '',
+        shape: document.getElementById('ciShape').value,
+        color: document.getElementById('ciColor').value,
+        shortText: (document.getElementById('ciShortText').value || name.slice(0, 3)).trim()
+      };
+      customItems.push(item);
+      persistState();
+      renderEquipmentPalette();
       closeCustomItemModal();
-      showToast('已加入自訂器材！');
+      showToast('已加入自訂器材');
     }
 
-    // ---------- 備份與還原 Modal ----------
+    // ==================== 備份還原、燈箱與初始化 ====================
     function openSyncModal() {
-      const txt = document.getElementById('syncModalStatusText');
-      if (!storageAvailable) {
-        txt.textContent = '目前瀏覽器处于無痕或儲存受限模式，建議立即匯出 JSON 備份。';
-      } else {
-        txt.textContent = `目前共 ${activities.length} 筆活動、${customItems.length} 項自訂器材，已自動儲存在本機瀏覽器。`;
-      }
+      document.getElementById('syncModalStatusText').textContent =
+        `目前共收錄 ${activities.length} 筆活動、${customItems.length} 項自訂器材。`;
       document.getElementById('syncModal').classList.remove('hidden');
     }
 
@@ -1936,71 +1723,84 @@
     }
 
     function exportData() {
-      const bundle = {
+      const payload = {
         exportedAt: new Date().toISOString(),
         activities,
         customCategories,
         customItems,
         uiPrefs
       };
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const d = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `治療室教具地圖備份_${d}.json`;
+      a.download = `治療室教具地圖備份_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('已匯出 JSON 備份檔！');
+      showToast('已匯出 JSON 備份');
     }
 
-    function importData(e) {
-      const file = e.target.files?.[0];
+    function importData(event) {
+      const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = e => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          if (Array.isArray(parsed.activities)) activities = parsed.activities;
-          if (parsed.customCategories && typeof parsed.customCategories === 'object') {
-            customCategories = { ...DEFAULT_CATEGORIES, ...parsed.customCategories };
-          }
-          if (Array.isArray(parsed.customItems)) customItems = parsed.customItems;
-          if (parsed.uiPrefs && typeof parsed.uiPrefs === 'object') {
-            uiPrefs = { ...uiPrefs, ...parsed.uiPrefs };
-          }
-          saveStorage();
-          updatePrefsUI();
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.activities)) activities = data.activities;
+          if (data.customCategories) customCategories = data.customCategories;
+          if (Array.isArray(data.customItems)) customItems = data.customItems;
+          if (data.uiPrefs) uiPrefs = { ...uiPrefs, ...data.uiPrefs };
+          persistState();
           renderDomainTabs();
-          renderSubcategories();
-          renderPalette();
+          renderSubcatBar();
+          renderSensoryWorkspace();
           renderContent();
           closeSyncModal();
-          showToast('已成功匯入備份資料！');
-        } catch {
-          showToast('JSON 檔案格式不正確，無法匯入');
+          showToast('已還原 JSON 備份');
+        } catch (err) {
+          showToast('JSON 格式無效');
         }
       };
       reader.readAsText(file);
-      e.target.value = '';
+      event.target.value = '';
     }
 
     function resetDemoData() {
-      activities = structuredClone(DEFAULT_ACTIVITIES);
-      customCategories = structuredClone(DEFAULT_CATEGORIES);
+      activities = cloneData(DEFAULT_ACTIVITIES);
+      customCategories = {};
       customItems = [];
-      uiPrefs = { viewMode: 'cards', iconSize: 'md' };
-      saveStorage();
-      updatePrefsUI();
+      persistState();
       renderDomainTabs();
-      renderSubcategories();
-      renderPalette();
+      renderSubcatBar();
+      renderSensoryWorkspace();
       renderContent();
       closeSyncModal();
       showToast('已重設為預設示範資料');
     }
 
-    window.addEventListener('DOMContentLoaded', init);
+    function openLightbox(url, caption = '') {
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightboxCaption').textContent = caption;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+
+    window.addEventListener('resize', resizeDrawCanvas);
+    window.addEventListener('DOMContentLoaded', () => {
+      checkStorageAvailability();
+      loadState();
+      updateToolbarStyles();
+      renderDomainTabs();
+      renderSubcatBar();
+      bindCanvasEvents();
+      setCanvasTool('select');
+      renderSensoryWorkspace();
+      renderContent();
+    });
   </script>
 </body>
 </html>
