@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>治療室教具地圖 ＆ 感統擺放器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF7F2',
+            warm: '#F3ECE1',
+            clay: '#E7DAC7',
+            sage: '#5E8C7F',
+            terracotta: '#D97757',
+            amberSoft: '#E5A93C',
+            slateInk: '#33302E',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #33302E;
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+    }
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F3ECE1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #D2C3AF; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B8A48C; }
+    /* 感統畫布格線背景 */
+    .canvas-grid {
+      background-color: #FFFDF9;
+      background-image:
+        linear-gradient(to right, rgba(210, 195, 175, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(210, 195, 175, 0.28) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    /* 隱藏捲軸但可滑動 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 3D 層級立體陰影 */
+    .level-1-shadow { filter: drop-shadow(0px 2px 3px rgba(51,48,46,0.18)); }
+    .level-2-shadow { filter: drop-shadow(0px 7px 6px rgba(51,48,46,0.28)); }
+    .level-3-shadow { filter: drop-shadow(0px 13px 10px rgba(51,48,46,0.34)); }
+    /* 選取框動畫 */
+    .selected-ring { outline: 2.5px dashed #D97757; outline-offset: 4px; border-radius: 10px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-clay/70 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row md:items-center gap-3">
+      <!-- Logo & 標題 -->
+      <div class="flex items-center justify-between md:justify-start gap-2.5 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-terracotta to-amberSoft text-white flex items-center justify-center shadow-sm text-xl">
+            🧩
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slateInk leading-tight">治療室教具地圖</h1>
+            <p class="text-[11px] text-stone-500">活動組合庫 ＆ 感統擺放設計器</p>
+          </div>
+        </div>
+        <!-- 手機版新增按鈕 -->
+        <button onclick="openActivityModal()" class="md:hidden px-3 py-2 rounded-xl bg-sage text-white text-xs font-semibold shadow-sm hover:bg-sage/90 active:scale-95 transition">
+          ＋ 新增活動
+        </button>
+      </div>
+
+      <!-- 搜尋框 -->
+      <div class="flex-1 max-w-xl">
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-sm">🔍</span>
+          <input id="searchInput" type="text" placeholder="搜尋活動名稱、#教具標籤（如 #雪花片）、目標或玩法..."
+            class="w-full pl-9 pr-8 py-2 rounded-xl bg-cream border border-clay/80 text-sm focus:outline-none focus:ring-2 focus:ring-sage/40 focus:border-sage transition"
+            oninput="renderContent()">
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs px-1">✕</button>
+        </div>
+      </div>
+
+      <!-- 右側操作按鈕 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+        <button onclick="openActivityModal()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-sage/90 active:scale-95 transition">
+          <span>＋</span> 新增活動
+        </button>
+        <button onclick="exportData()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-warm border border-clay text-slateInk text-xs font-medium hover:bg-clay/50 transition whitespace-nowrap">
+          📤 匯出備份
+        </button>
+        <label class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-warm border border-clay text-slateInk text-xs font-medium hover:bg-clay/50 transition cursor-pointer whitespace-nowrap">
+          📥 匯入還原
+          <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="importData(event)">
+        </label>
+      </div>
+    </div>
+
+    <!-- 五大主題分頁列 -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
+      <button data-domain="fine" onclick="switchDomain('fine')" class="domain-tab px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5"></button>
+      <button data-domain="cognition" onclick="switchDomain('cognition')" class="domain-tab px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5"></button>
+      <button data-domain="gross" onclick="switchDomain('gross')" class="domain-tab px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5"></button>
+      <button data-domain="sensory" onclick="switchDomain('sensory')" class="domain-tab px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5"></button>
+      <button data-domain="social" onclick="switchDomain('social')" class="domain-tab px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5"></button>
+    </div>
+  </header>
+
+  <!-- ==================== 子分類膠囊 & 介面顯示控制列 ==================== -->
+  <section class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-4 pb-2 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <!-- 左側：子分類膠囊 + 管理細項 -->
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div id="subcategoryBar" class="flex items-center gap-1.5"></div>
+      <button onclick="openCategoryModal()" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-dashed border-stone-400 text-stone-600 text-xs font-medium hover:bg-warm transition">
+        ⚙️ 管理細項
+      </button>
+    </div>
+
+    <!-- 右側：感覺統合模式切換 + 顯示方式 + 圖示大小縮圖 -->
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <!-- 感統雙模式切換（僅感覺統合顯示） -->
+      <div id="sensoryModeToggle" class="hidden bg-warm p-1 rounded-xl border border-clay flex items-center gap-1">
+        <button id="btnModeCanvas" onclick="setSensoryMode('canvas')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">🎨 擺放畫布</button>
+        <button id="btnModeGallery" onclick="setSensoryMode('gallery')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">🗂️ 活動圖鑑</button>
+      </div>
+
+      <!-- 顯示方式切換 -->
+      <div class="bg-warm p-1 rounded-xl border border-clay flex items-center gap-0.5" title="介面顯示方式">
+        <button data-view="cards" onclick="setViewMode('cards')" class="view-btn px-2 py-1 rounded-lg text-xs font-medium transition">卡片</button>
+        <button data-view="list" onclick="setViewMode('list')" class="view-btn px-2 py-1 rounded-lg text-xs font-medium transition">清單</button>
+        <button data-view="thumbs" onclick="setViewMode('thumbs')" class="view-btn px-2 py-1 rounded-lg text-xs font-medium transition">縮圖</button>
+      </div>
+
+      <!-- 圖示大小縮圖切換 -->
+      <div class="bg-warm p-1 rounded-xl border border-clay flex items-center gap-0.5" title="圖示與縮圖大小">
+        <button data-size="sm" onclick="setIconSize('sm')" class="size-btn px-2 py-1 rounded-lg text-xs font-semibold transition">S</button>
+        <button data-size="md" onclick="setIconSize('md')" class="size-btn px-2 py-1 rounded-lg text-xs font-semibold transition">M</button>
+        <button data-size="lg" onclick="setIconSize('lg')" class="size-btn px-2 py-1 rounded-lg text-xs font-semibold transition">L</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 熱門標籤快速反查條 -->
+  <div id="activeTagBanner" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-5 pb-2">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-terracotta/15 text-terracotta text-xs font-semibold">
+      <span>目前篩選教具標籤：<strong id="activeTagText"></strong></span>
+      <button onclick="clearTagFilter()" class="hover:bg-terracotta/20 rounded-full w-4 h-4 flex items-center justify-center">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== 主內容區域 ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 pb-12">
+
+    <!-- A. 活動圖鑑容器 -->
+    <div id="galleryView">
+      <div id="popularTagsBar" class="flex flex-wrap items-center gap-1.5 mb-3"></div>
+      <div id="activitiesContainer"></div>
+      <div id="emptyState" class="hidden text-center py-16 bg-white/70 rounded-3xl border border-dashed border-clay mt-4">
+        <div class="text-4xl mb-2">🗂️</div>
+        <p class="text-sm font-medium text-stone-600">目前這個分類還沒有符合的活動紀錄</p>
+        <button onclick="openActivityModal()" class="mt-3 px-4 py-2 rounded-xl bg-sage text-white text-xs font-semibold shadow-sm hover:bg-sage/90 transition">
+          ＋ 新增第一筆活動
+        </button>
+      </div>
+    </div>
+
+    <!-- B. 感覺統合器材擺放畫布 (Setting 設計器) -->
+    <div id="sensoryCanvasView" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- 左側：常見感統器材圖庫 -->
+        <aside class="lg:col-span-3 bg-white rounded-2xl border border-clay/80 shadow-sm p-3 flex flex-col max-h-[75vh]">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-clay/60 mb-2.5">
+            <h2 class="text-sm font-bold text-slateInk flex items-center gap-1.5">🧰 器材圖庫</h2>
+            <button onclick="openCustomItemModal()" class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-[11px] font-semibold hover:bg-terracotta/90 transition">
+              ＋ 自訂器材
+            </button>
+          </div>
+          <p class="text-[11px] text-stone-500 mb-2">點擊器材加入畫布，支援 2D/3D 堆疊</p>
+          <div id="paletteGrid" class="grid grid-cols-3 lg:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1"></div>
+        </aside>
+
+        <!-- 右側：互動式畫布與工具列 -->
+        <section class="lg:col-span-9 flex flex-col gap-3">
+          <!-- 上方工具列：選取物件操作 + 手繪工具 + 輸出 -->
+          <div class="bg-white rounded-2xl border border-clay/80 shadow-sm p-2.5 flex flex-wrap items-center justify-between gap-2">
+            <!-- 手繪與滑鼠模式 -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="bg-warm p-1 rounded-xl flex items-center gap-1 border border-clay/60">
+                <button data-tool="select" onclick="setCanvasTool('select')" class="tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">🖱️ 選取</button>
+                <button data-tool="orange" onclick="setCanvasTool('orange')" class="tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">🟠 動線筆</button>
+                <button data-tool="blue" onclick="setCanvasTool('blue')" class="tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">🔵 重點筆</button>
+                <button data-tool="eraser" onclick="setCanvasTool('eraser')" class="tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">🧽 橡皮擦</button>
+              </div>
+              <button onclick="clearDrawing()" class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-medium transition">清除手繪</button>
+              <button onclick="clearCanvasAll()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium transition">清空畫布</button>
+            </div>
+
+            <!-- 輸出與存檔 -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="downloadCanvasPNG()" class="px-3 py-1.5 rounded-xl bg-warm border border-clay text-slateInk text-xs font-semibold hover:bg-clay/50 transition">
+                🖼️ 下載 PNG
+              </button>
+              <button onclick="saveCanvasAsActivity()" class="px-3 py-1.5 rounded-xl bg-sage text-white text-xs font-semibold shadow-sm hover:bg-sage/90 transition">
+                💾 儲存為感統活動卡片
+              </button>
+            </div>
+          </div>
+
+          <!-- 選取物件專屬屬性列（2D/3D 堆疊、旋轉、翻轉、縮放） -->
+          <div id="selectedItemToolbar" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-2.5 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-amber-900 mr-1" id="selectedItemName">已選取：--</span>
+            <button onclick="rotateSelected(45)" class="px-2 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 font-medium">↻ 45°</button>
+            <button onclick="rotateSelected(90)" class="px-2 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 font-medium">↻ 90°</button>
+            <button onclick="flipSelected('x')" class="px-2 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 font-medium">⇄ 水平翻轉</button>
+            <button onclick="flipSelected('y')" class="px-2 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 font-medium">⇅ 垂直翻轉</button>
+
+            <div class="flex items-center gap-1 bg-white rounded-lg border border-amber-200 px-1.5 py-0.5">
+              <span class="text-stone-500">大小</span>
+              <button onclick="scaleSelected(0.75)" class="px-1.5 py-0.5 rounded hover:bg-amber-100 font-semibold">小</button>
+              <button onclick="scaleSelected(1.0)" class="px-1.5 py-0.5 rounded hover:bg-amber-100 font-semibold">中</button>
+              <button onclick="scaleSelected(1.35)" class="px-1.5 py-0.5 rounded hover:bg-amber-100 font-semibold">大</button>
+            </div>
+
+            <div class="flex items-center gap-1 bg-white rounded-lg border border-amber-200 px-1.5 py-0.5">
+              <span class="text-stone-500">前後</span>
+              <button onclick="layerSelected('up')" class="px-1.5 py-0.5 rounded hover:bg-amber-100 font-medium">上移</button>
+              <button onclick="layerSelected('down')" class="px-1.5 py-0.5 rounded hover:bg-amber-100 font-medium">下移</button>
+            </div>
+
+            <div class="flex items-center gap-1 bg-white rounded-lg border border-amber-200 px-1.5 py-0.5">
+              <span class="text-stone-500">3D高度</span>
+              <button onclick="setLevelSelected(1)" class="lvl-btn px-1.5 py-0.5 rounded hover:bg-amber-100 font-semibold" data-lvl="1">L1</button>
+              <button onclick="setLevelSelected(2)" class="lvl-btn px-1.5 py-0.5 rounded hover:bg-amber-100 font-semibold" data-lvl="2">L2</button>
+              <button onclick="setLevelSelected(3)" class="lvl-btn px-1.5 py-0.5 rounded hover:bg-amber-100 font-semibold" data-lvl="3">L3</button>
+            </div>
+
+            <button onclick="duplicateSelected()" class="px-2 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 font-medium">📑 複製</button>
+            <button onclick="deleteSelected()" class="ml-auto px-2 py-1 rounded-lg bg-rose-500 text-white hover:bg-rose-600 font-semibold">🗑️ 刪除</button>
+          </div>
+
+          <!-- 畫布主體 -->
+          <div id="canvasWrapper" class="relative w-full h-[460px] sm:h-[520px] rounded-3xl border-2 border-clay shadow-inner overflow-hidden canvas-grid select-none touch-none">
+            <!-- 手繪圖層 -->
+            <canvas id="drawCanvas" class="absolute inset-0 w-full h-full z-10 pointer-events-none"></canvas>
+            <!-- 放置物件圖層 -->
+            <div id="itemsLayer" class="absolute inset-0 w-full h-full z-20"></div>
+          </div>
+          <p class="text-[11px] text-stone-500 text-right">小撇步：複製兩個輪胎並將其中一個設為 <strong>L2</strong>，就能輕鬆疊出立體兩層輪胎效果！</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 彈窗 1：新增 / 編輯活動 ==================== -->
+  <div id="activityModal" class="hidden fixed inset-0 z-50 bg-slateInk/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-xl border border-clay max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-clay/60 flex items-center justify-between bg-cream/60">
+        <h3 id="activityModalTitle" class="text-base font-bold text-slateInk">新增活動紀錄</h3>
+        <button onclick="closeActivityModal()" class="w-8 h-8 rounded-full hover:bg-clay/50 flex items-center justify-center text-stone-500">✕</button>
+      </div>
+      <form id="activityForm" class="p-5 overflow-y-auto space-y-4 flex-1" onsubmit="saveActivity(event)">
+        <input type="hidden" id="actId">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">活動 / 教具名稱 *</label>
+            <input id="actTitle" type="text" required placeholder="例：雪花片＋牌卡配對" class="w-full px-3 py-2 rounded-xl border border-clay text-sm focus:ring-2 focus:ring-sage/40 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">適合年齡</label>
+            <input id="actAge" type="text" placeholder="例：3-5歲" class="w-full px-3 py-2 rounded-xl border border-clay text-sm focus:ring-2 focus:ring-sage/40 outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">主主題</label>
+            <select id="actDomain" onchange="populateSubcatSelect()" class="w-full px-3 py-2 rounded-xl border border-clay text-sm bg-white focus:ring-2 focus:ring-sage/40 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">子分類細項</label>
+            <select id="actSubcat" class="w-full px-3 py-2 rounded-xl border border-clay text-sm bg-white focus:ring-2 focus:ring-sage/40 outline-none"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">關聯教具標籤（用空白或逗號分隔）</label>
+          <input id="actTags" type="text" placeholder="例：#雪花片 #牌卡 #配對" class="w-full px-3 py-2 rounded-xl border border-clay text-sm focus:ring-2 focus:ring-sage/40 outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">核心訓練目標</label>
+          <textarea id="actGoal" rows="2" placeholder="例：手眼協調、顏色與數量對應、精細動作夾捏" class="w-full px-3 py-2 rounded-xl border border-clay text-sm focus:ring-2 focus:ring-sage/40 outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">Setting 擺放提醒 / 難度調整</label>
+          <textarea id="actSetting" rows="2" placeholder="例：牌卡置於左上方，雪花片依顏色分盒放右側以減少視覺干擾" class="w-full px-3 py-2 rounded-xl border border-clay text-sm focus:ring-2 focus:ring-sage/40 outline-none"></textarea>
+        </div>
+
+        <!-- 延伸玩法樹 / 桌遊多玩法自訂 -->
+        <div class="bg-cream/80 rounded-2xl p-3.5 border border-clay/70">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slateInk flex items-center gap-1">🌿 延伸玩法 / 桌遊玩法 1、2、3+</label>
+            <button type="button" onclick="addVariantRow()" class="px-2.5 py-1 rounded-lg bg-sage text-white text-[11px] font-semibold hover:bg-sage/90 transition">
+              ＋ 新增玩法
+            </button>
+          </div>
+          <div id="variantsEditor" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 多張照片上傳與 Setting 說明 -->
+        <div class="bg-cream/80 rounded-2xl p-3.5 border border-clay/70">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slateInk">📷 照片紀錄（自動壓縮）</label>
+            <label class="px-2.5 py-1 rounded-lg bg-terracotta text-white text-[11px] font-semibold cursor-pointer hover:bg-terracotta/90 transition">
+              ＋ 上傳照片
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)">
+            </label>
+          </div>
+          <div id="photosEditor" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeActivityModal()" class="px-4 py-2 rounded-xl bg-warm text-slateInk text-xs font-semibold hover:bg-clay/60 transition">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sage text-white text-xs font-semibold shadow-sm hover:bg-sage/90 transition">儲存活動</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：活動詳情檢視 ==================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slateInk/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-xl border border-clay max-h-[90vh] flex flex-col overflow-hidden">
+      <div id="detailHeader" class="px-5 py-4 border-b border-clay/60 flex items-start justify-between bg-cream/60"></div>
+      <div id="detailBody" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+      <div id="detailFooter" class="px-5 py-3 border-t border-clay/60 bg-cream/40 flex items-center justify-between"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：管理分類細項 ==================== -->
+  <div id="categoryModal" class="hidden fixed inset-0 z-50 bg-slateInk/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl border border-clay overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-4 border-b border-clay/60 flex items-center justify-between bg-cream/60">
+        <h3 class="text-base font-bold text-slateInk">⚙️ 管理分類細項</h3>
+        <button onclick="closeCategoryModal()" class="w-8 h-8 rounded-full hover:bg-clay/50 flex items-center justify-center text-stone-500">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div>
+          <label class="block text-xs font-semibold text-stone-500 mb-1">選擇要管理的主題</label>
+          <select id="catManageDomain" onchange="renderCategoryManagerList()" class="w-full px-3 py-2 rounded-xl border border-clay text-sm bg-white outline-none"></select>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="newSubcatInput" type="text" placeholder="輸入新細項名稱..." class="flex-1 px-3 py-2 rounded-xl border border-clay text-sm outline-none focus:ring-2 focus:ring-sage/40">
+          <button onclick="addSubcategory()" class="px-3.5 py-2 rounded-xl bg-sage text-white text-xs font-semibold hover:bg-sage/90 transition shrink-0">新增</button>
+        </div>
+        <div id="catManagerList" class="space-y-2 pt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：新增感統自訂器材 ==================== -->
+  <div id="customItemModal" class="hidden fixed inset-0 z-50 bg-slateInk/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl border border-clay overflow-hidden">
+      <div class="px-5 py-4 border-b border-clay/60 flex items-center justify-between bg-cream/60">
+        <h3 class="text-base font-bold text-slateInk">＋ 新增自訂感統器材</h3>
+        <button onclick="closeCustomItemModal()" class="w-8 h-8 rounded-full hover:bg-clay/50 flex items-center justify-center text-stone-500">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">器材名稱 *</label>
+          <input id="ciName" type="text" placeholder="例：觸覺步道、大花生球" class="w-full px-3 py-2 rounded-xl border border-clay text-sm outline-none focus:ring-2 focus:ring-sage/40">
+        </div>
+        <div class="flex bg-warm p-1 rounded-xl border border-clay/70">
+          <button type="button" id="ciTabShape" onclick="switchCustomItemTab('shape')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white shadow-sm">簡易圖形＋文字</button>
+          <button type="button" id="ciTabPhoto" onclick="switchCustomItemTab('photo')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-stone-500">上傳真實照片</button>
+        </div>
+
+        <!-- 圖形選項 -->
+        <div id="ciShapePanel" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">形狀</label>
+              <select id="ciShape" class="w-full px-3 py-2 rounded-xl border border-clay text-sm bg-white outline-none">
+                <option value="circle">圓形</option>
+                <option value="rect">圓角矩形</option>
+                <option value="square">方形</option>
+                <option value="triangle">三角形</option>
+                <option value="star">星形</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">顏色</label>
+              <input id="ciColor" type="color" value="#5E8C7F" class="w-full h-10 rounded-xl border border-clay cursor-pointer p-1 bg-white">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">圖示中央短字（最多4字）</label>
+            <input id="ciLabel" type="text" maxlength="4" placeholder="例：花生" class="w-full px-3 py-2 rounded-xl border border-clay text-sm outline-none">
+          </div>
+        </div>
+
+        <!-- 照片選項 -->
+        <div id="ciPhotoPanel" class="hidden space-y-2">
+          <label class="block w-full border-2 border-dashed border-clay rounded-2xl p-4 text-center cursor-pointer hover:bg-cream transition">
+            <span class="text-xs font-semibold text-stone-600">點擊選擇器材照片（自動壓縮）</span>
+            <input type="file" accept="image/*" class="hidden" onchange="handleCustomItemPhoto(event)">
+          </label>
+          <div id="ciPhotoPreview" class="hidden flex justify-center">
+            <img id="ciPhotoImg" class="w-24 h-24 object-contain rounded-xl border border-clay bg-cream p-1" src="" alt="預覽">
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button onclick="closeCustomItemModal()" class="px-4 py-2 rounded-xl bg-warm text-xs font-semibold">取消</button>
+          <button onclick="saveCustomItem()" class="px-5 py-2 rounded-xl bg-terracotta text-white text-xs font-semibold shadow-sm hover:bg-terracotta/90 transition">加入器材庫</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slateInk text-white text-xs font-semibold shadow-lg transition-all"></div>
+
+  <!-- ==================== 應用程式邏輯 ==================== -->
+  <script>
+    // ---------- LocalStorage Keys ----------
+    const KEY_ACTIVITIES = 'ot_map_activities_v4';
+    const KEY_CUSTOM_CATS = 'ot_map_customCategories_v4';
+    const KEY_CUSTOM_ITEMS = 'ot_map_customItems_v4';
+    const KEY_UI_PREFS = 'ot_map_uiPrefs_v4';
+
+    // ---------- 五大主題定義 ----------
+    const DOMAINS = {
+      fine: { id: 'fine', name: '精細動作', icon: '✋', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', badge: 'bg-emerald-50 text-emerald-700' },
+      cognition: { id: 'cognition', name: '認知', icon: '🧠', color: 'bg-sky-100 text-sky-800 border-sky-200', badge: 'bg-sky-50 text-sky-700' },
+      gross: { id: 'gross', name: '粗大動作', icon: '🏃', color: 'bg-amber-100 text-amber-800 border-amber-200', badge: 'bg-amber-50 text-amber-700' },
+      sensory: { id: 'sensory', name: '感覺統合', icon: '🌈', color: 'bg-orange-100 text-orange-800 border-orange-200', badge: 'bg-orange-50 text-orange-700' },
+      social: { id: 'social', name: '情緒社交／團體', icon: '🤝', color: 'bg-rose-100 text-rose-800 border-rose-200', badge: 'bg-rose-50 text-rose-700' },
+    };
+
+    const DEFAULT_CATEGORIES = {
+      fine: ['掌內操作', '握筆', '工具操作', '雙手協調'],
+      cognition: ['專注力', '視知覺', '配對', '執行功能', '建構空間'],
+      gross: ['下肢肌力', '核心穩定', '動態平衡', '球類協調'],
+      sensory: ['前庭覺', '本體覺', '觸覺減敏', '跨區闖關'],
+      social: ['2-3歲', '3-4歲', '4-6歲', '國小團體'],
+    };
+
+    // ---------- 預設示範活動（含雪花片延伸玩法、樂高、桌遊玩法1/2/3） ----------
+    const DEFAULT_ACTIVITIES = [
+      {
+        id: 'demo_snowflake',
+        title: '雪花片（延伸玩法庫）',
+        domain: 'fine',
+        subcat: '掌內操作',
+        age: '3-6歲',
+        tags: ['#雪花片', '#牌卡', '#配對', '#建構'],
+        goal: '指尖夾捏與推壓力量、雙手協調、顏色與形狀視知覺對應',
+        setting: '桌面左側放置題目牌卡，右側分顏色擺放雪花片於小盤子中，減少視覺干擾。',
+        photos: [],
+        variants: [
+          { name: '玩法 1：雪花片＋牌卡配對', goal: '視知覺區辨、顏色數量對應', setting: '依牌卡圖示找出對應顏色與數量的雪花片扣在一起。' },
+          { name: '玩法 2：立體造型建構', goal: '空間概念、雙手穩定插接', setting: '先看範例成品圖，引導拼出小花、陀螺或立體方塊。' },
+          { name: '玩法 3：顏色分類接龍', goal: '規則轉換、專注力', setting: '兩人輪流依「紅→黃→藍」規律接龍，可加入計時增加挑戰。' }
+        ],
+        createdAt: Date.now() - 50000
+      },
+      {
+        id: 'demo_lego',
+        title: '樂高積木建構任務',
+        domain: 'cognition',
+        subcat: '建構空間',
+        age: '4-8歲',
+        tags: ['#樂高', '#積木', '#建構', '#視知覺'],
+        goal: '空間位置辨識、工作記憶、精細動作拆拔力量',
+        setting: '使用底板固定於桌緣，依步驟分裝所需積木於分類盒內。',
+        photos: [],
+        variants: [
+          { name: '玩法 1：顏色大小分類', goal: '基礎分類與掌內抓握', setting: '將 2x2 與 2x4 積木分別放入對應顏色盆子。' },
+          { name: '玩法 2：對稱圖形複製', goal: '空間對稱、視知覺掃描', setting: '在底板中間放分隔棒，請孩子在右側排出與左側鏡像的圖案。' },
+          { name: '玩法 3：聽指令盲拼', goal: '聽覺理解與執行功能', setting: '不給看圖，口頭指令「把紅色放藍色上面」完成堆疊。' }
+        ],
+        createdAt: Date.now() - 40000
+      },
+      {
+        id: 'demo_boardgame',
+        title: '顏色反應桌遊（多玩法自訂）',
+        domain: 'social',
+        subcat: '4-6歲',
+        age: '4-7歲',
+        tags: ['#桌遊', '#牌卡', '#反應訓練', '#團體'],
+        goal: '輪流等待、情緒調節、抑制控制與反應速度',
+        setting: '圓桌或地墊圍坐，將牌卡置於中央所有人皆伸手可及之處。',
+        photos: [],
+        variants: [
+          { name: '玩法 1：基礎配對搶拍', goal: '視覺掃描、反應速度', setting: '翻開牌卡，最快拍到相同顏色配件者得一分。' },
+          { name: '玩法 2：反向抑制規則', goal: '抑制控制、彈性轉換', setting: '抽到紅色牌反而要拍藍色，訓練大腦煞車能力。' },
+          { name: '玩法 3：合作記憶接力', goal: '團隊合作、工作記憶', setting: '全員合作在 60 秒內完成 5 組顏色配對，贏了共同擊掌。' }
+        ],
+        createdAt: Date.now() - 30000
+      },
+      {
+        id: 'demo_sensory_tire',
+        title: '雙層輪胎＋河道平衡闖關',
+        domain: 'sensory',
+        subcat: '跨區闖關',
+        age: '3-6歲',
+        tags: ['#輪胎', '#平衡板', '#滾筒', '#感統'],
+        goal: '前庭本體整合、動作計畫（Praxis）、下肢肌力',
+        setting: '起點為紅色滾筒跨步，中段放兩層堆疊輪胎跳躍，終點接河道平衡板。',
+        photos: [],
+        variants: [
+          { name: '玩法 1：單向闖關拿球', goal: '動作計畫與平衡', setting: '從起點過河道平衡板至終點拿取豆袋。' },
+          { name: '玩法 2：雙層輪胎進出跳', goal: '本體覺輸入與下肢穩定', setting: '雙腳跳進兩層輪胎圈內蹲低再跳出。' }
+        ],
+        createdAt: Date.now() - 20000
+      }
+    ];
+
+    // ---------- 內建感統器材 SVG 圖庫（包含所有指定新增器材） ----------
+    const BUILTIN_ITEMS = [
+      { id: 'tire', name: '輪胎', svg: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="#374151" stroke="#1F2937" stroke-width="3"/><circle cx="40" cy="40" r="15" fill="#FAF7F2" stroke="#1F2937" stroke-width="2.5"/><path d="M40 10 L40 18 M40 62 L40 70 M10 40 L18 40 M62 40 L70 40" stroke="#6B7280" stroke-width="3" stroke-linecap="round"/></svg>` },
+      { id: 'balance_board', name: '平衡板', svg: `<svg viewBox="0 0 100 50"><path d="M8 24 Q50 48 92 24 L92 16 Q50 38 8 16 Z" fill="#D97757" stroke="#9A4D33" stroke-width="2"/><line x1="18" y1="21" x2="82" y2="21" stroke="#FCD5C5" stroke-width="2" stroke-dasharray="6 4"/></svg>` },
+      { id: 'roller_generic', name: '滾筒(原色)', svg: `<svg viewBox="0 0 100 50"><rect x="10" y="10" width="80" height="30" rx="15" fill="#E5A93C" stroke="#A6741B" stroke-width="2"/><ellipse cx="18" cy="25" rx="6" ry="14" fill="#C48922"/></svg>` },
+      { id: 'roller_brown', name: '咖啡色滾筒', svg: `<svg viewBox="0 0 100 50"><rect x="8" y="10" width="84" height="30" rx="15" fill="#8B5A2B" stroke="#5C3A1A" stroke-width="2"/><ellipse cx="18" cy="25" rx="6" ry="14" fill="#6F451E"/><line x1="30" y1="18" x2="80" y2="18" stroke="#B68657" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'roller_red', name: '紅色滾筒', svg: `<svg viewBox="0 0 100 50"><rect x="8" y="10" width="84" height="30" rx="15" fill="#DC2626" stroke="#991B1B" stroke-width="2"/><ellipse cx="18" cy="25" rx="6" ry="14" fill="#B91C1C"/><line x1="30" y1="18" x2="80" y2="18" stroke="#FCA5A5" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'roller_blue', name: '藍色滾筒', svg: `<svg viewBox="0 0 100 50"><rect x="8" y="10" width="84" height="30" rx="15" fill="#2563EB" stroke="#1E40AF" stroke-width="2"/><ellipse cx="18" cy="25" rx="6" ry="14" fill="#1D4ED8"/><line x1="30" y1="18" x2="80" y2="18" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'roller_green_fluffy', name: '綠色毛毛滾筒', svg: `<svg viewBox="0 0 100 54"><rect x="10" y="12" width="80" height="30" rx="14" fill="#22C55E" stroke="#15803D" stroke-width="2.5" stroke-dasharray="4 3"/><circle cx="24" cy="14" r="3" fill="#4ADE80"/><circle cx="42" cy="12" r="3" fill="#4ADE80"/><circle cx="62" cy="13" r="3" fill="#4ADE80"/><circle cx="78" cy="15" r="3" fill="#4ADE80"/><circle cx="30" cy="41" r="3" fill="#16A34A"/><circle cx="52" cy="42" r="3" fill="#16A34A"/><circle cx="72" cy="41" r="3" fill="#16A34A"/></svg>` },
+      { id: 'cube_mat', name: '正方體軟墊', svg: `<svg viewBox="0 0 80 80"><rect x="12" y="12" width="56" height="56" rx="6" fill="#60A5FA" stroke="#2563EB" stroke-width="2.5"/><path d="M12 24 L68 24" stroke="#93C5FD" stroke-width="2"/><text x="40" y="48" text-anchor="middle" font-size="11" fill="#1E3A8A" font-weight="bold">軟墊</text></svg>` },
+      { id: 'wedge', name: 'Wedge斜坡墊', svg: `<svg viewBox="0 0 100 60"><polygon points="8,50 92,50 92,12" fill="#FBBF24" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/><text x="64" y="43" text-anchor="middle" font-size="10" fill="#78350F" font-weight="bold">Wedge</text></svg>` },
+      { id: 'flower_stone', name: '花花平衡石', svg: `<svg viewBox="0 0 80 80"><circle cx="40" cy="20" r="11" fill="#F472B6"/><circle cx="60" cy="34" r="11" fill="#F472B6"/><circle cx="52" cy="56" r="11" fill="#F472B6"/><circle cx="28" cy="56" r="11" fill="#F472B6"/><circle cx="20" cy="34" r="11" fill="#F472B6"/><circle cx="40" cy="40" r="14" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/></svg>` },
+      { id: 'river_stone', name: '感統河石', svg: `<svg viewBox="0 0 80 70"><polygon points="40,6 70,28 58,62 22,62 10,28" fill="#10B981" stroke="#047857" stroke-width="2.5" stroke-linejoin="round"/><polygon points="40,16 58,31 50,53 30,53 22,31" fill="#34D399"/></svg>` },
+      { id: 'river_board', name: '河道平衡板', svg: `<svg viewBox="0 0 120 40"><path d="M6 12 Q35 2 60 12 T114 12 L114 28 Q85 18 60 28 T6 28 Z" fill="#06B6D4" stroke="#0E7490" stroke-width="2"/><path d="M12 20 Q35 12 60 20 T108 20" stroke="#A5F3FC" stroke-width="2" fill="none"/></svg>` },
+      { id: 'block_1', name: '積木(1個)', svg: `<svg viewBox="0 0 60 60"><rect x="12" y="14" width="36" height="36" rx="4" fill="#FB923C" stroke="#C2410C" stroke-width="2.5"/><rect x="20" y="22" width="20" height="8" rx="2" fill="#FED7AA"/></svg>` },
+      { id: 'block_2', name: '積木(2個)', svg: `<svg viewBox="0 0 80 60"><rect x="6" y="16" width="32" height="32" rx="4" fill="#FB923C" stroke="#C2410C" stroke-width="2"/><rect x="42" y="16" width="32" height="32" rx="4" fill="#34D399" stroke="#047857" stroke-width="2"/></svg>` },
+      { id: 'stick', name: '長棍子', svg: `<svg viewBox="0 0 120 28"><rect x="6" y="9" width="108" height="10" rx="5" fill="#F59E0B" stroke="#92400E" stroke-width="2"/><line x1="18" y1="12" x2="102" y2="12" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'noodle_ring', name: '浮條圈圈', svg: `<svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="34" fill="none" stroke="#EC4899" stroke-width="11"/><circle cx="45" cy="45" r="34" fill="none" stroke="#FBCFE8" stroke-width="2" stroke-dasharray="10 8"/></svg>` },
+      { id: 'scooter', name: '滑板', svg: `<svg viewBox="0 0 80 70"><rect x="10" y="12" width="60" height="46" rx="10" fill="#8B5CF6" stroke="#5B21B6" stroke-width="2.5"/><rect x="4" y="26" width="8" height="18" rx="3" fill="#4C1D95"/><rect x="68" y="26" width="8" height="18" rx="3" fill="#4C1D95"/></svg>` },
+      { id: 'tunnel', name: '鑽爬隧道', svg: `<svg viewBox="0 0 100 60"><rect x="10" y="12" width="80" height="36" rx="16" fill="#FCD34D" stroke="#B45309" stroke-width="2.5"/><line x1="30" y1="12" x2="30" y2="48" stroke="#D97706" stroke-width="2"/><line x1="50" y1="12" x2="50" y2="48" stroke="#D97706" stroke-width="2"/><line x1="70" y1="12" x2="70" y2="48" stroke="#D97706" stroke-width="2"/></svg>` },
+      { id: 'swing', name: '吊床/秋千', svg: `<svg viewBox="0 0 80 80"><path d="M40 8 L22 50 Q40 68 58 50 Z" fill="#A78BFA" stroke="#5B21B6" stroke-width="2.5"/><circle cx="40" cy="8" r="4" fill="#374151"/></svg>` },
+      { id: 'trampoline', name: '跳床/地墊', svg: `<svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="36" fill="#1F2937" stroke="#0EA5E9" stroke-width="5"/><circle cx="45" cy="45" r="24" fill="none" stroke="#4B5563" stroke-width="1.5" stroke-dasharray="4 4"/></svg>` },
+      { id: 'arrow', name: '動線箭頭', svg: `<svg viewBox="0 0 100 40"><line x1="10" y1="20" x2="78" y2="20" stroke="#EA580C" stroke-width="7" stroke-linecap="round"/><polygon points="72,6 96,20 72,34" fill="#EA580C"/></svg>` },
+    ];
+
+    // ---------- 狀態變數 ----------
+    let activities = [];
+    let customCategories = {};
+    let customItems = [];
+    let uiPrefs = { viewMode: 'cards', iconSize: 'md' };
+
+    let currentDomain = 'fine';
+    let currentSubcat = '全部';
+    let activeTag = '';
+    let sensoryMode = 'canvas'; // 'canvas' | 'gallery'
+
+    // 活動表單暫存
+    let tempPhotos = [];
+    let tempVariants = [];
+    let customItemTab = 'shape';
+    let tempCustomItemPhoto = '';
+
+    // 畫布狀態
+    let canvasTool = 'select';
+    let placedItems = []; // { uid, itemId, name, srcType, src, x, y, scale, rotation, flipX, flipY, level, z }
+    let selectedUid = null;
+    let isDraggingItem = false;
+    let dragOffset = { x: 0, y: 0 };
+    let isDrawing = false;
+    let drawCtx = null;
+
+    // ---------- 初始化 ----------
+    function init() {
+      loadStorage();
+      renderDomainTabs();
+      renderSubcategories();
+      updatePrefsUI();
+      renderPalette();
+      renderContent();
+      initCanvasEvents();
+      setCanvasTool('select');
+      window.addEventListener('resize', resizeDrawCanvas);
+    }
+
+    function loadStorage() {
+      try {
+        const a = JSON.parse(localStorage.getItem(KEY_ACTIVITIES));
+        activities = Array.isArray(a) && a.length ? a : structuredClone(DEFAULT_ACTIVITIES);
+      } catch { activities = structuredClone(DEFAULT_ACTIVITIES); }
+
+      try {
+        const c = JSON.parse(localStorage.getItem(KEY_CUSTOM_CATS));
+        customCategories = c && typeof c === 'object' ? { ...DEFAULT_CATEGORIES, ...c } : structuredClone(DEFAULT_CATEGORIES);
+      } catch { customCategories = structuredClone(DEFAULT_CATEGORIES); }
+
+      try {
+        const ci = JSON.parse(localStorage.getItem(KEY_CUSTOM_ITEMS));
+        customItems = Array.isArray(ci) ? ci : [];
+      } catch { customItems = []; }
+
+      try {
+        const p = JSON.parse(localStorage.getItem(KEY_UI_PREFS));
+        if (p) uiPrefs = { ...uiPrefs, ...p };
+      } catch {}
+    }
+
+    function saveStorage() {
+      localStorage.setItem(KEY_ACTIVITIES, JSON.stringify(activities));
+      localStorage.setItem(KEY_CUSTOM_CATS, JSON.stringify(customCategories));
+      localStorage.setItem(KEY_CUSTOM_ITEMS, JSON.stringify(customItems));
+      localStorage.setItem(KEY_UI_PREFS, JSON.stringify(uiPrefs));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // ---------- 導覽列 & 分類切換 ----------
+    function renderDomainTabs() {
+      document.querySelectorAll('.domain-tab').forEach(btn => {
+        const d = DOMAINS[btn.dataset.domain];
+        const count = activities.filter(a => a.domain === d.id).length;
+        const active = currentDomain === d.id;
+        btn.innerHTML = `<span>${d.icon}</span><span>${d.name}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/25' : 'bg-clay/50 text-stone-600'}">${count}</span>`;
+        btn.className = `domain-tab px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+          active ? 'bg-slateInk text-white shadow-sm' : 'bg-warm text-stone-600 hover:bg-clay/60'
+        }`;
+      });
+    }
+
+    function switchDomain(domain) {
+      currentDomain = domain;
+      currentSubcat = '全部';
+      renderDomainTabs();
+      renderSubcategories();
+      renderContent();
+    }
+
+    function renderSubcategories() {
+      const bar = document.getElementById('subcategoryBar');
+      const list = ['全部', ...(customCategories[currentDomain] || []), '未分類'];
+      bar.innerHTML = list.map(cat => {
+        const active = currentSubcat === cat;
+        return `<button onclick="selectSubcat('${cat.replace(/'/g, "\\'")}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition border ${
+          active ? 'bg-sage text-white border-sage shadow-sm' : 'bg-white text-stone-600 border-clay hover:bg-warm'
+        }">${cat}</button>`;
+      }).join('');
+    }
+
+    function selectSubcat(cat) {
+      currentSubcat = cat;
+      renderSubcategories();
+      renderContent();
+    }
+
+    function setSensoryMode(mode) {
+      sensoryMode = mode;
+      renderContent();
+    }
+
+    // ---------- 介面顯示方式與圖示大小 ----------
+    function setViewMode(mode) {
+      uiPrefs.viewMode = mode;
+      saveStorage();
+      updatePrefsUI();
+      renderContent();
+    }
+
+    function setIconSize(size) {
+      uiPrefs.iconSize = size;
+      saveStorage();
+      updatePrefsUI();
+      renderPalette();
+      renderContent();
+    }
+
+    function updatePrefsUI() {
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        const active = btn.dataset.view === uiPrefs.viewMode;
+        btn.className = `view-btn px-2 py-1 rounded-lg text-xs font-medium transition ${active ? 'bg-white text-slateInk shadow-sm font-semibold' : 'text-stone-500 hover:text-slateInk'}`;
+      });
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        const active = btn.dataset.size === uiPrefs.iconSize;
+        btn.className = `size-btn px-2 py-1 rounded-lg text-xs font-semibold transition ${active ? 'bg-white text-terracotta shadow-sm' : 'text-stone-500 hover:text-slateInk'}`;
+      });
+    }
+
+    // ---------- 搜尋與標籤反查 ----------
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      renderContent();
+    }
+
+    function filterByTag(tag) {
+      activeTag = activeTag === tag ? '' : tag;
+      if (currentDomain === 'sensory' && sensoryMode === 'canvas') sensoryMode = 'gallery';
+      renderContent();
+    }
+
+    function clearTagFilter() {
+      activeTag = '';
+      renderContent();
+    }
+
+    // ---------- 主畫面渲染 ----------
+    function renderContent() {
+      const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchVal);
+
+      // 顯示 / 隱藏感統雙模式切換
+      const isSensory = currentDomain === 'sensory';
+      document.getElementById('sensoryModeToggle').classList.toggle('hidden', !isSensory);
+      if (isSensory) {
+        document.getElementById('btnModeCanvas').className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${sensoryMode === 'canvas' ? 'bg-white text-terracotta shadow-sm' : 'text-stone-500'}`;
+        document.getElementById('btnModeGallery').className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${sensoryMode === 'gallery' ? 'bg-white text-sage shadow-sm' : 'text-stone-500'}`;
+      }
+
+      const showCanvas = isSensory && sensoryMode === 'canvas' && !searchVal && !activeTag;
+      document.getElementById('sensoryCanvasView').classList.toggle('hidden', !showCanvas);
+      document.getElementById('galleryView').classList.toggle('hidden', showCanvas);
+
+      if (showCanvas) {
+        setTimeout(resizeDrawCanvas, 20);
+        return;
+      }
+
+      // 標籤橫幅
+      const banner = document.getElementById('activeTagBanner');
+      banner.classList.toggle('hidden', !activeTag);
+      document.getElementById('activeTagText').textContent = activeTag;
+
+      // 熱門標籤
+      const tagMap = {};
+      activities.forEach(a => (a.tags || []).forEach(t => { tagMap[t] = (tagMap[t] || 0) + 1; }));
+      const topTags = Object.entries(tagMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      document.getElementById('popularTagsBar').innerHTML = topTags.length ?
+        `<span class="text-[11px] text-stone-400 mr-1">熱門標籤：</span>` + topTags.map(([t]) =>
+          `<button onclick="filterByTag('${t.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full text-[11px] font-medium transition ${activeTag === t ? 'bg-terracotta text-white' : 'bg-white border border-clay text-stone-600 hover:bg-warm'}">${t}</button>`
+        ).join('') : '';
+
+      // 篩選活動（若有搜尋或點標籤則跨主題搜尋）
+      const filtered = activities.filter(a => {
+        if (activeTag && !(a.tags || []).includes(activeTag)) return false;
+        if (searchVal) {
+          const blob = [a.title, a.goal, a.setting, a.age, (a.tags || []).join(' '), (a.variants || []).map(v => v.name + ' ' + v.goal + ' ' + v.setting).join(' ')].join(' ').toLowerCase();
+          if (!blob.includes(searchVal)) return false;
+          return true;
+        }
+        if (!activeTag && a.domain !== currentDomain) return false;
+        if (!activeTag && currentSubcat !== '全部' && a.subcat !== currentSubcat) return false;
+        return true;
+      }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      const container = document.getElementById('activitiesContainer');
+      document.getElementById('emptyState').classList.toggle('hidden', filtered.length > 0);
+      if (!filtered.length) { container.innerHTML = ''; return; }
+
+      const sizeMap = {
+        sm: { grid: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5', imgH: 'h-24', thumbGrid: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-7' },
+        md: { grid: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', imgH: 'h-40', thumbGrid: 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5' },
+        lg: { grid: 'grid-cols-1 md:grid-cols-2', imgH: 'h-56', thumbGrid: 'grid-cols-2 sm:grid-cols-3' },
+      }[uiPrefs.iconSize];
+
+      if (uiPrefs.viewMode === 'list') {
+        container.className = 'flex flex-col gap-2';
+        container.innerHTML = filtered.map(renderListRow).join('');
+      } else if (uiPrefs.viewMode === 'thumbs') {
+        container.className = `grid gap-3 ${sizeMap.thumbGrid}`;
+        container.innerHTML = filtered.map(a => renderThumbCard(a, sizeMap.imgH)).join('');
+      } else {
+        container.className = `grid gap-4 ${sizeMap.grid}`;
+        container.innerHTML = filtered.map(a => renderFullCard(a, sizeMap.imgH)).join('');
+      }
+    }
+
+    function renderFullCard(a, imgH) {
+      const d = DOMAINS[a.domain] || DOMAINS.fine;
+      const cover = a.photos && a.photos[0] ? `<img src="${a.photos[0].data}" class="w-full ${imgH} object-cover" alt="${a.title}">`
+        : `<div class="w-full ${imgH} bg-gradient-to-br from-warm to-cream flex flex-col items-center justify-center text-stone-400">
+            <span class="text-3xl mb-1">${d.icon}</span>
+            <span class="text-[11px]">${a.subcat || d.name}</span>
+          </div>`;
+      const vCount = (a.variants || []).length;
+      const variantsHtml = vCount > 0 ? `
+        <div class="mt-2 pt-2 border-t border-clay/60">
+          <button onclick="event.stopPropagation(); toggleCardVariants('${a.id}')" class="text-[11px] font-semibold text-sage hover:underline flex items-center gap-1">
+            🌿 延伸玩法 / 桌遊玩法 (${vCount}) <span id="vArrow-${a.id}">▾</span>
+          </button>
+          <div id="vBox-${a.id}" class="hidden mt-1.5 space-y-1">
+            ${a.variants.map(v => `<div class="bg-cream rounded-lg px-2 py-1 text-[11px] text-stone-700"><strong>${v.name}</strong>${v.goal ? ` · ${v.goal}` : ''}</div>`).join('')}
+          </div>
+        </div>` : '';
+
+      return `
+        <article onclick="openDetailModal('${a.id}')" class="bg-white rounded-2xl border border-clay/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition overflow-hidden cursor-pointer flex flex-col">
+          <div class="relative overflow-hidden">
+            ${cover}
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 text-slateInk shadow-sm">${d.icon} ${a.subcat || '未分類'}</span>
+            ${a.age ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slateInk/75 text-white">${a.age}</span>` : ''}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col">
+            <h3 class="font-bold text-sm text-slateInk line-clamp-1">${a.title}</h3>
+            <p class="text-xs text-stone-500 mt-1 line-clamp-2 flex-1">${a.goal || '點擊查看完整 Setting 與目標說明'}</p>
+            <div class="flex flex-wrap gap-1 mt-2">
+              ${(a.tags || []).slice(0, 4).map(t => `<button onclick="event.stopPropagation(); filterByTag('${t.replace(/'/g, "\\'")}')" class="px-1.5 py-0.5 rounded bg-warm text-stone-600 text-[10px] hover:bg-terracotta/20 hover:text-terracotta transition">${t}</button>`).join('')}
+            </div>
+            ${variantsHtml}
+          </div>
+        </article>`;
+    }
+
+    function renderListRow(a) {
+      const d = DOMAINS[a.domain] || DOMAINS.fine;
+      const thumb = a.photos && a.photos[0]
+        ? `<img src="${a.photos[0].data}" class="w-12 h-12 rounded-xl object-cover shrink-0" alt="">`
+        : `<div class="w-12 h-12 rounded-xl bg-warm flex items-center justify-center text-xl shrink-0">${d.icon}</div>`;
+      return `
+        <div onclick="openDetailModal('${a.id}')" class="bg-white rounded-2xl border border-clay/70 p-2.5 flex items-center gap-3 hover:shadow-sm cursor-pointer transition">
+          ${thumb}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-sm text-slateInk truncate">${a.title}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warm text-stone-600 shrink-0">${a.subcat || '未分類'}</span>
+              ${(a.variants || []).length ? `<span class="text-[10px] font-semibold text-sage shrink-0">🌿 ${a.variants.length}玩法</span>` : ''}
+            </div>
+            <p class="text-xs text-stone-500 truncate mt-0.5">${a.goal || ''}</p>
+          </div>
+          <span class="hidden sm:inline text-xs text-stone-400 shrink-0">${a.age || ''}</span>
+        </div>`;
+    }
+
+    function renderThumbCard(a, imgH) {
+      const d = DOMAINS[a.domain] || DOMAINS.fine;
+      const cover = a.photos && a.photos[0]
+        ? `<img src="${a.photos[0].data}" class="w-full ${imgH} object-cover" alt="">`
+        : `<div class="w-full ${imgH} bg-warm flex items-center justify-center text-3xl">${d.icon}</div>`;
+      return `
+        <div onclick="openDetailModal('${a.id}')" class="bg-white rounded-2xl border border-clay/70 overflow-hidden cursor-pointer hover:shadow-md transition">
+          <div class="relative">
+            ${cover}
+            ${(a.variants || []).length ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[10px] bg-sage text-white font-semibold shadow">🌿${a.variants.length}</span>` : ''}
+          </div>
+          <div class="p-2 text-center">
+            <h3 class="font-bold text-xs text-slateInk truncate">${a.title}</h3>
+          </div>
+        </div>`;
+    }
+
+    function toggleCardVariants(id) {
+      const box = document.getElementById(`vBox-${id}`);
+      const arrow = document.getElementById(`vArrow-${id}`);
+      if (!box) return;
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !isHidden);
+      if (arrow) arrow.textContent = isHidden ? '▴' : '▾';
+    }
+
+    // ---------- 彈窗：活動詳情 ----------
+    function openDetailModal(id) {
+      const a = activities.find(x => x.id === id);
+      if (!a) return;
+      const d = DOMAINS[a.domain] || DOMAINS.fine;
+      document.getElementById('detailHeader').innerHTML = `
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${d.badge}">${d.icon} ${d.name} · ${a.subcat || '未分類'}</span>
+            ${a.age ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-warm text-stone-600 font-semibold">${a.age}</span>` : ''}
+          </div>
+          <h3 class="text-lg font-bold text-slateInk">${a.title}</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full hover:bg-clay/50 flex items-center justify-center text-stone-500">✕</button>`;
+
+      const photosHtml = (a.photos && a.photos.length) ? `
+        <div>
+          <h4 class="text-xs font-bold text-stone-500 mb-2">📷 照片與 Setting 紀錄</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${a.photos.map(p => `
+              <figure class="bg-cream rounded-2xl overflow-hidden border border-clay/60">
+                <img src="${p.data}" class="w-full h-48 object-contain bg-white" alt="">
+                ${p.caption ? `<figcaption class="p-2 text-xs text-stone-600">${p.caption}</figcaption>` : ''}
+              </figure>`).join('')}
+          </div>
+        </div>` : '';
+
+      const variantsHtml = (a.variants && a.variants.length) ? `
+        <div>
+          <h4 class="text-xs font-bold text-sage mb-2">🌿 延伸玩法 / 桌遊多玩法 (${a.variants.length})</h4>
+          <div class="space-y-2">
+            ${a.variants.map(v => `
+              <div class="bg-cream/90 rounded-2xl p-3 border border-clay/70">
+                <div class="font-bold text-sm text-slateInk">${v.name}</div>
+                ${v.goal ? `<p class="text-xs text-stone-600 mt-1"><strong>目標：</strong>${v.goal}</p>` : ''}
+                ${v.setting ? `<p class="text-xs text-stone-600 mt-0.5"><strong>Setting：</strong>${v.setting}</p>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>` : '';
+
+      document.getElementById('detailBody').innerHTML = `
+        ${a.goal ? `<div class="bg-emerald-50/60 border border-emerald-200/70 rounded-2xl p-3"><div class="text-[11px] font-bold text-emerald-800 mb-0.5">🎯 核心訓練目標</div><p class="text-sm text-slateInk whitespace-pre-line">${a.goal}</p></div>` : ''}
+        ${a.setting ? `<div class="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-3"><div class="text-[11px] font-bold text-amber-800 mb-0.5">🧩 Setting 擺放提醒</div><p class="text-sm text-slateInk whitespace-pre-line">${a.setting}</p></div>` : ''}
+        ${variantsHtml}
+        ${photosHtml}
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          ${(a.tags || []).map(t => `<button onclick="closeDetailModal(); filterByTag('${t.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full bg-warm text-xs font-semibold text-stone-600 hover:bg-terracotta hover:text-white transition">${t}</button>`).join('')}
+        </div>`;
+
+      document.getElementById('detailFooter').innerHTML = `
+        <button onclick="deleteActivity('${a.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">🗑️ 刪除</button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeDetailModal()" class="px-4 py-1.5 rounded-xl bg-warm text-xs font-semibold">關閉</button>
+          <button onclick="closeDetailModal(); openActivityModal('${a.id}')" class="px-4 py-1.5 rounded-xl bg-sage text-white text-xs font-semibold hover:bg-sage/90 transition">✏️ 編輯</button>
+        </div>`;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
+
+    // ---------- 彈窗：新增 / 編輯活動 ----------
+    function openActivityModal(id = null) {
+      const form = document.getElementById('activityForm');
+      form.reset();
+      const domainSel = document.getElementById('actDomain');
+      domainSel.innerHTML = Object.values(DOMAINS).map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
+
+      if (id) {
+        const a = activities.find(x => x.id === id);
+        if (!a) return;
+        document.getElementById('activityModalTitle').textContent = '編輯活動紀錄';
+        document.getElementById('actId').value = a.id;
+        document.getElementById('actTitle').value = a.title;
+        document.getElementById('actAge').value = a.age || '';
+        domainSel.value = a.domain;
+        populateSubcatSelect(a.subcat);
+        document.getElementById('actTags').value = (a.tags || []).join(' ');
+        document.getElementById('actGoal').value = a.goal || '';
+        document.getElementById('actSetting').value = a.setting || '';
+        tempPhotos = structuredClone(a.photos || []);
+        tempVariants = structuredClone(a.variants || []);
+      } else {
+        document.getElementById('activityModalTitle').textContent = '新增活動紀錄';
+        document.getElementById('actId').value = '';
+        domainSel.value = currentDomain;
+        populateSubcatSelect(currentSubcat !== '全部' ? currentSubcat : '');
+        tempPhotos = [];
+        tempVariants = [];
+      }
+      renderPhotosEditor();
+      renderVariantsEditor();
+      document.getElementById('activityModal').classList.remove('hidden');
+    }
+
+    function closeActivityModal() { document.getElementById('activityModal').classList.add('hidden'); }
+
+    function populateSubcatSelect(selected = '') {
+      const dom = document.getElementById('actDomain').value;
+      const list = [...(customCategories[dom] || []), '未分類'];
+      const sel = document.getElementById('actSubcat');
+      sel.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (selected && list.includes(selected)) sel.value = selected;
+    }
+
+    // 延伸玩法編輯器
+    function renderVariantsEditor() {
+      const box = document.getElementById('variantsEditor');
+      if (!tempVariants.length) {
+        box.innerHTML = `<p class="text-[11px] text-stone-400">尚未新增延伸玩法，點擊上方「＋ 新增玩法」記錄不同變化。</p>`;
+        return;
+      }
+      box.innerHTML = tempVariants.map((v, i) => `
+        <div class="bg-white rounded-xl p-2.5 border border-clay/80 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${v.name || ''}" placeholder="玩法名稱（例：玩法 ${i+1}：牌卡配對）" oninput="tempVariants[${i}].name=this.value" class="flex-1 px-2.5 py-1 rounded-lg border border-clay/70 text-xs font-semibold outline-none">
+            <button type="button" onclick="tempVariants.splice(${i},1); renderVariantsEditor();" class="text-rose-500 hover:bg-rose-50 rounded px-1.5 py-0.5 text-xs">✕</button>
+          </div>
+          <input type="text" value="${v.goal || ''}" placeholder="此玩法訓練目標" oninput="tempVariants[${i}].goal=this.value" class="w-full px-2.5 py-1 rounded-lg border border-clay/50 text-xs outline-none">
+          <input type="text" value="${v.setting || ''}" placeholder="Setting 擺放或規則說明" oninput="tempVariants[${i}].setting=this.value" class="w-full px-2.5 py-1 rounded-lg border border-clay/50 text-xs outline-none">
+        </div>`).join('');
+    }
+
+    function addVariantRow() {
+      tempVariants.push({ name: `玩法 ${tempVariants.length + 1}：`, goal: '', setting: '' });
+      renderVariantsEditor();
+    }
+
+    // 照片上傳與壓縮
+    function compressImage(file, maxW = 900, quality = 0.72) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const ratio = Math.min(1, maxW / img.width);
+            const c = document.createElement('canvas');
+            c.width = img.width * ratio;
+            c.height = img.height * ratio;
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoUpload(e) {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        const data = await compressImage(f);
+        tempPhotos.push({ data, caption: '' });
+      }
+      e.target.value = '';
+      renderPhotosEditor();
+    }
+
+    function renderPhotosEditor() {
+      const box = document.getElementById('photosEditor');
+      box.innerHTML = tempPhotos.map((p, i) => `
+        <div class="bg-white rounded-xl p-2 border border-clay/70 relative">
+          <button type="button" onclick="tempPhotos.splice(${i},1); renderPhotosEditor();" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slateInk/70 text-white text-[10px]">✕</button>
+          <img src="${p.data}" class="w-full h-24 object-cover rounded-lg mb-1.5" alt="">
+          <input type="text" value="${p.caption || ''}" placeholder="照片 Setting 說明..." oninput="tempPhotos[${i}].caption=this.value" class="w-full px-2 py-1 rounded border border-clay/60 text-[11px] outline-none">
+        </div>`).join('');
+    }
+
+    function saveActivity(e) {
+      e.preventDefault();
+      const id = document.getElementById('actId').value;
+      const rawTags = document.getElementById('actTags').value.split(/[\s,，]+/).filter(Boolean).map(t => t.startsWith('#') ? t : `#${t}`);
+      const payload = {
+        id: id || 'act_' + Date.now(),
+        title: document.getElementById('actTitle').value.trim(),
+        age: document.getElementById('actAge').value.trim(),
+        domain: document.getElementById('actDomain').value,
+        subcat: document.getElementById('actSubcat').value,
+        tags: [...new Set(rawTags)],
+        goal: document.getElementById('actGoal').value.trim(),
+        setting: document.getElementById('actSetting').value.trim(),
+        variants: tempVariants.filter(v => v.name && v.name.trim()),
+        photos: tempPhotos,
+        createdAt: id ? (activities.find(x => x.id === id)?.createdAt || Date.now()) : Date.now()
+      };
+
+      if (id) {
+        const idx = activities.findIndex(x => x.id === id);
+        if (idx !== -1) activities[idx] = payload;
+        showToast('已更新活動紀錄！');
+      } else {
+        activities.unshift(payload);
+        showToast('已新增活動紀錄！');
+      }
+      saveStorage();
+      closeActivityModal();
+      renderDomainTabs();
+      renderContent();
+    }
+
+    function deleteActivity(id) {
+      if (!confirm('確定要刪除這筆活動紀錄嗎？')) return;
+      activities = activities.filter(a => a.id !== id);
+      saveStorage();
+      closeDetailModal();
+      renderDomainTabs();
+      renderContent();
+      showToast('已刪除活動');
+    }
+
+    // ---------- 彈窗：管理分類細項 ----------
+    function openCategoryModal() {
+      const sel = document.getElementById('catManageDomain');
+      sel.innerHTML = Object.values(DOMAINS).map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
+      sel.value = currentDomain;
+      renderCategoryManagerList();
+      document.getElementById('categoryModal').classList.remove('hidden');
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('categoryModal').classList.add('hidden');
+      renderSubcategories();
+      renderContent();
+    }
+
+    function renderCategoryManagerList() {
+      const dom = document.getElementById('catManageDomain').value;
+      const list = customCategories[dom] || [];
+      document.getElementById('catManagerList').innerHTML = list.map((cat, idx) => `
+        <div class="flex items-center gap-2 bg-cream rounded-xl p-2 border border-clay/60">
+          <span class="flex-1 text-sm font-medium text-slateInk px-1">${cat}</span>
+          <button onclick="renameSubcategory('${dom}', ${idx})" class="px-2 py-1 rounded-lg bg-white border border-clay text-xs hover:bg-warm">改名</button>
+          <button onclick="deleteSubcategory('${dom}', ${idx})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs hover:bg-rose-100">刪除</button>
+        </div>`).join('') || `<p class="text-xs text-stone-400 text-center py-2">尚無細項</p>`;
+    }
+
+    function addSubcategory() {
+      const dom = document.getElementById('catManageDomain').value;
+      const input = document.getElementById('newSubcatInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!customCategories[dom]) customCategories[dom] = [];
+      if (customCategories[dom].includes(val)) return showToast('這個細項已經存在囉');
+      customCategories[dom].push(val);
+      input.value = '';
+      saveStorage();
+      renderCategoryManagerList();
+      showToast('已新增細項');
+    }
+
+    function renameSubcategory(dom, idx) {
+      const oldName = customCategories[dom][idx];
+      const newName = prompt('輸入新的細項名稱：', oldName);
+      if (!newName || !newName.trim() || newName.trim() === oldName) return;
+      const trimmed = newName.trim();
+      customCategories[dom][idx] = trimmed;
+      activities.forEach(a => { if (a.domain === dom && a.subcat === oldName) a.subcat = trimmed; });
+      if (currentDomain === dom && currentSubcat === oldName) currentSubcat = trimmed;
+      saveStorage();
+      renderCategoryManagerList();
+      showToast('已更名並同步更新卡片');
+    }
+
+    function deleteSubcategory(dom, idx) {
+      const name = customCategories[dom][idx];
+      if (!confirm(`確定刪除「${name}」嗎？該細項下的活動將歸入「未分類」。`)) return;
+      customCategories[dom].splice(idx, 1);
+      activities.forEach(a => { if (a.domain === dom && a.subcat === name) a.subcat = '未分類'; });
+      if (currentDomain === dom && currentSubcat === name) currentSubcat = '全部';
+      saveStorage();
+      renderCategoryManagerList();
+      showToast('已刪除細項');
+    }
+
+    // ---------- 感統器材圖庫 & 自訂器材 ----------
+    function renderPalette() {
+      const grid = document.getElementById('paletteGrid');
+      const allItems = [...customItems, ...BUILTIN_ITEMS];
+      const iconSz = { sm: 'h-9 w-9', md: 'h-12 w-12', lg: 'h-16 w-16' }[uiPrefs.iconSize];
+
+      grid.innerHTML = allItems.map(item => {
+        const visual = item.photo
+          ? `<img src="${item.photo}" class="${iconSz} object-contain rounded" alt="${item.name}">`
+          : `<div class="${iconSz} flex items-center justify-center">${item.svg}</div>`;
+        return `
+          <button onclick="addItemToCanvas('${item.id}')" class="group relative bg-cream hover:bg-warm border border-clay/70 rounded-xl p-2 flex flex-col items-center justify-center gap-1 transition active:scale-95">
+            ${visual}
+            <span class="text-[11px] font-medium text-slateInk leading-tight text-center">${item.name}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function openCustomItemModal() {
+      document.getElementById('ciName').value = '';
+      document.getElementById('ciLabel').value = '';
+      tempCustomItemPhoto = '';
+      document.getElementById('ciPhotoPreview').classList.add('hidden');
+      switchCustomItemTab('shape');
+      document.getElementById('customItemModal').classList.remove('hidden');
+    }
+
+    function closeCustomItemModal() { document.getElementById('customItemModal').classList.add('hidden'); }
+
+    function switchCustomItemTab(tab) {
+      customItemTab = tab;
+      document.getElementById('ciShapePanel').classList.toggle('hidden', tab !== 'shape');
+      document.getElementById('ciPhotoPanel').classList.toggle('hidden', tab !== 'photo');
+      document.getElementById('ciTabShape').className = `flex-1 py-1.5 rounded-lg text-xs font-semibold ${tab === 'shape' ? 'bg-white shadow-sm text-slateInk' : 'text-stone-500'}`;
+      document.getElementById('ciTabPhoto').className = `flex-1 py-1.5 rounded-lg text-xs font-semibold ${tab === 'photo' ? 'bg-white shadow-sm text-slateInk' : 'text-stone-500'}`;
+    }
+
+    async function handleCustomItemPhoto(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      tempCustomItemPhoto = await compressImage(file, 360, 0.8);
+      document.getElementById('ciPhotoImg').src = tempCustomItemPhoto;
+      document.getElementById('ciPhotoPreview').classList.remove('hidden');
+    }
+
+    function saveCustomItem() {
+      const name = document.getElementById('ciName').value.trim();
+      if (!name) return showToast('請輸入器材名稱');
+      const id = 'ci_' + Date.now();
+      if (customItemTab === 'photo') {
+        if (!tempCustomItemPhoto) return showToast('請先上傳照片');
+        customItems.unshift({ id, name, photo: tempCustomItemPhoto });
+      } else {
+        const shape = document.getElementById('ciShape').value;
+        const color = document.getElementById('ciColor').value;
+        const label = document.getElementById('ciLabel').value.trim() || name.slice(0, 2);
+        let shapeSvg = `<rect x="8" y="16" width="64" height="48" rx="10" fill="${color}"/>`;
+        if (shape === 'circle') shapeSvg = `<circle cx="40" cy="40" r="32" fill="${color}"/>`;
+        if (shape === 'square') shapeSvg = `<rect x="12" y="12" width="56" height="56" rx="4" fill="${color}"/>`;
+        if (shape === 'triangle') shapeSvg = `<polygon points="40,8 74,68 6,68" fill="${color}"/>`;
+        if (shape === 'star') shapeSvg = `<polygon points="40,6 49,28 73,28 54,43 61,66 40,52 19,66 26,43 7,28 31,28" fill="${color}"/>`;
+        const svg = `<svg viewBox="0 0 80 80">${shapeSvg}<text x="40" y="45" text-anchor="middle" font-size="15" font-weight="bold" fill="#FFFFFF">${label}</text></svg>`;
+        customItems.unshift({ id, name, svg });
+      }
+      saveStorage();
+      renderPalette();
+      closeCustomItemModal();
+      showToast(`已新增器材「${name}」`);
+    }
+
+    // ---------- 感統畫布互動引擎 ----------
+    function resizeDrawCanvas() {
+      const wrap = document.getElementById('canvasWrapper');
+      const canvas = document.getElementById('drawCanvas');
+      if (!wrap || !canvas || wrap.clientWidth === 0) return;
+      const snapshot = canvas.toDataURL();
+      canvas.width = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+      drawCtx = canvas.getContext('2d');
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+      if (snapshot && snapshot !== 'data:,') {
+        const img = new Image();
+        img.onload = () => drawCtx.drawImage(img, 0, 0);
+        img.src = snapshot;
+      }
+    }
+
+    function setCanvasTool(tool) {
+      canvasTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const active = btn.dataset.tool === tool;
+        btn.className = `tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition ${active ? 'bg-white text-terracotta shadow-sm' : 'text-stone-600 hover:text-slateInk'}`;
+      });
+      const drawCanvas = document.getElementById('drawCanvas');
+      const isPen = tool !== 'select';
+      drawCanvas.style.pointerEvents = isPen ? 'auto' : 'none';
+      drawCanvas.style.zIndex = isPen ? '30' : '10';
+      if (isPen) deselectItem();
+    }
+
+    function initCanvasEvents() {
+      const drawCanvas = document.getElementById('drawCanvas');
+      const itemsLayer = document.getElementById('itemsLayer');
+
+      const getPos = (e, el) => {
+        const rect = el.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+      };
+
+      // 手繪事件
+      const startDraw = (e) => {
+        if (canvasTool === 'select' || !drawCtx) return;
+        isDrawing = true;
+        const p = getPos(e, drawCanvas);
+        drawCtx.beginPath();
+        drawCtx.moveTo(p.x, p.y);
+      };
+      const moveDraw = (e) => {
+        if (!isDrawing || !drawCtx) return;
+        e.preventDefault();
+        const p = getPos(e, drawCanvas);
+        if (canvasTool === 'eraser') {
+          drawCtx.globalCompositeOperation = 'destination-out';
+          drawCtx.lineWidth = 22;
+        } else {
+          drawCtx.globalCompositeOperation = 'source-over';
+          drawCtx.strokeStyle = canvasTool === 'orange' ? '#EA580C' : '#2563EB';
+          drawCtx.lineWidth = canvasTool === 'orange' ? 4.5 : 3.5;
+        }
+        drawCtx.lineTo(p.x, p.y);
+        drawCtx.stroke();
+      };
+      const endDraw = () => { isDrawing = false; };
+
+      drawCanvas.addEventListener('mousedown', startDraw);
+      drawCanvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+      window.addEventListener('touchend', endDraw);
+
+      // 點空白處取消選取
+      itemsLayer.addEventListener('mousedown', (e) => { if (e.target === itemsLayer) deselectItem(); });
+      itemsLayer.addEventListener('touchstart', (e) => { if (e.target === itemsLayer) deselectItem(); });
+
+      // 拖曳移動物件
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingItem || !selectedUid) return;
+        const item = placedItems.find(x => x.uid === selectedUid);
+        if (!item) return;
+        const p = getPos(e, itemsLayer);
+        item.x = p.x - dragOffset.x;
+        item.y = p.y - dragOffset.y;
+        updateItemElement(item);
+      });
+      window.addEventListener('touchmove', (e) => {
+        if (!isDraggingItem || !selectedUid) return;
+        const item = placedItems.find(x => x.uid === selectedUid);
+        if (!item) return;
+        const p = getPos(e, itemsLayer);
+        item.x = p.x - dragOffset.x;
+        item.y = p.y - dragOffset.y;
+        updateItemElement(item);
+      }, { passive: false });
+      window.addEventListener('mouseup', () => { isDraggingItem = false; });
+      window.addEventListener('touchend', () => { isDraggingItem = false; });
+    }
+
+    function addItemToCanvas(itemId) {
+      const def = [...customItems, ...BUILTIN_ITEMS].find(x => x.id === itemId);
+      if (!def) return;
+      const wrap = document.getElementById('canvasWrapper');
+      const offset = (placedItems.length % 5) * 18;
+      const uid = 'obj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      const maxZ = placedItems.reduce((m, x) => Math.max(m, x.z || 1), 1);
+      placedItems.push({
+        uid, itemId: def.id, name: def.name,
+        srcType: def.photo ? 'photo' : 'svg',
+        src: def.photo || def.svg,
+        x: Math.max(60, (wrap.clientWidth / 2) - 45 + offset),
+        y: Math.max(60, (wrap.clientHeight / 2) - 45 + offset),
+        scale: 1, rotation: 0, flipX: 1, flipY: 1, level: 1, z: maxZ + 1
+      });
+      setCanvasTool('select');
+      selectedUid = uid;
+      renderPlacedItems();
+    }
+
+    function renderPlacedItems() {
+      const layer = document.getElementById('itemsLayer');
+      layer.innerHTML = placedItems.map(item => {
+        const visual = item.srcType === 'photo'
+          ? `<img src="${item.src}" class="w-full h-full object-contain pointer-events-none" draggable="false">`
+          : `<div class="w-full h-full pointer-events-none">${item.src}</div>`;
+        const shadowClass = item.level === 3 ? 'level-3-shadow' : (item.level === 2 ? 'level-2-shadow' : 'level-1-shadow');
+        const selClass = item.uid === selectedUid ? 'selected-ring' : '';
+        const badge = item.level > 1 ? `<span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-terracotta text-white shadow">L${item.level}</span>` : '';
+        return `
+          <div id="${item.uid}" class="absolute cursor-move w-24 h-24 flex items-center justify-center ${shadowClass} ${selClass}"
+            style="left:${item.x}px; top:${item.y}px; z-index:${item.z}; transform: rotate(${item.rotation}deg) scale(${item.scale * item.flipX}, ${item.scale * item.flipY});"
+            onmousedown="startDragItem(event, '${item.uid}')" ontouchstart="startDragItem(event, '${item.uid}')">
+            ${visual}
+            ${badge}
+          </div>`;
+      }).join('');
+      updateSelectedToolbar();
+    }
+
+    function updateItemElement(item) {
+      const el = document.getElementById(item.uid);
+      if (!el) return;
+      el.style.left = `${item.x}px`;
+      el.style.top = `${item.y}px`;
+    }
+
+    function startDragItem(e, uid) {
+      if (canvasTool !== 'select') return;
+      e.stopPropagation();
+      selectedUid = uid;
+      const item = placedItems.find(x => x.uid === uid);
+      if (!item) return;
+      const rect = document.getElementById('itemsLayer').getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      dragOffset.x = (pt.clientX - rect.left) - item.x;
+      dragOffset.y = (pt.clientY - rect.top) - item.y;
+      isDraggingItem = true;
+      renderPlacedItems();
+    }
+
+    function deselectItem() {
+      selectedUid = null;
+      renderPlacedItems();
+    }
+
+    function updateSelectedToolbar() {
+      const bar = document.getElementById('selectedItemToolbar');
+      const item = placedItems.find(x => x.uid === selectedUid);
+      bar.classList.toggle('hidden', !item);
+      if (!item) return;
+      document.getElementById('selectedItemName').textContent = `已選取：${item.name}`;
+      document.querySelectorAll('.lvl-btn').forEach(btn => {
+        const active = Number(btn.dataset.lvl) === item.level;
+        btn.className = `lvl-btn px-1.5 py-0.5 rounded font-semibold ${active ? 'bg-terracotta text-white' : 'hover:bg-amber-100 text-slateInk'}`;
+      });
+    }
+
+    function getSelected() { return placedItems.find(x => x.uid === selectedUid); }
+    function rotateSelected(deg) { const i = getSelected(); if (i) { i.rotation = (i.rotation + deg) % 360; renderPlacedItems(); } }
+    function flipSelected(axis) { const i = getSelected(); if (i) { if (axis === 'x') i.flipX *= -1; else i.flipY *= -1; renderPlacedItems(); } }
+    function scaleSelected(s) { const i = getSelected(); if (i) { i.scale = s; renderPlacedItems(); } }
+    function setLevelSelected(lvl) {
+      const i = getSelected();
+      if (!i) return;
+      i.level = lvl;
+      i.z = lvl * 100 + (i.z % 100);
+      renderPlacedItems();
+    }
+    function layerSelected(dir) {
+      const i = getSelected();
+      if (!i) return;
+      i.z = dir === 'up' ? i.z + 5 : Math.max(1, i.z - 5);
+      renderPlacedItems();
+    }
+    function duplicateSelected() {
+      const i = getSelected();
+      if (!i) return;
+      const copy = { ...i, uid: 'obj_' + Date.now(), x: i.x + 24, y: i.y + 24, z: i.z + 2 };
+      placedItems.push(copy);
+      selectedUid = copy.uid;
+      renderPlacedItems();
+      showToast('已複製器材');
+    }
+    function deleteSelected() {
+      placedItems = placedItems.filter(x => x.uid !== selectedUid);
+      selectedUid = null;
+      renderPlacedItems();
+    }
+    function clearDrawing() {
+      if (!drawCtx) return;
+      const c = document.getElementById('drawCanvas');
+      drawCtx.clearRect(0, 0, c.width, c.height);
+    }
+    function clearCanvasAll() {
+      if (!confirm('確定要清空畫布上的所有器材與手繪線條嗎？')) return;
+      placedItems = [];
+      selectedUid = null;
+      clearDrawing();
+      renderPlacedItems();
+    }
+
+    // 合成 PNG 平面圖
+    async function exportCanvasDataURL() {
+      const wrap = document.getElementById('canvasWrapper');
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      const out = document.createElement('canvas');
+      out.width = w; out.height = h;
+      const ctx = out.getContext('2d');
+
+      // 背景底色與格線
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(210, 195, 175, 0.32)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // 繪製排序後的器材
+      const sorted = [...placedItems].sort((a, b) => a.z - b.z);
+      for (const item of sorted) {
+        await new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            ctx.save();
+            ctx.translate(item.x + 48, item.y + 48);
+            ctx.rotate((item.rotation * Math.PI) / 180);
+            ctx.scale(item.scale * item.flipX, item.scale * item.flipY);
+            if (item.level > 1) {
+              ctx.shadowColor = 'rgba(51,48,46,0.32)';
+              ctx.shadowBlur = item.level === 3 ? 14 : 8;
+              ctx.shadowOffsetY = item.level === 3 ? 10 : 6;
+            }
+            ctx.drawImage(img, -48, -48, 96, 96);
+            ctx.restore();
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = item.srcType === 'photo' ? item.src : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(item.src);
+        });
+      }
+
+      // 疊上手繪層
+      ctx.drawImage(document.getElementById('drawCanvas'), 0, 0);
+      return out.toDataURL('image/png');
+    }
+
+    async function downloadCanvasPNG() {
+      const url = await exportCanvasDataURL();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `感統擺放平面圖_${new Date().toISOString().slice(0,10)}.png`;
+      a.click();
+      showToast('已下載 PNG 平面圖！');
+    }
+
+    async function saveCanvasAsActivity() {
+      const url = await exportCanvasDataURL();
+      const usedNames = [...new Set(placedItems.map(i => `#${i.name}`))];
+      openActivityModal();
+      document.getElementById('actDomain').value = 'sensory';
+      populateSubcatSelect('跨區闖關');
+      document.getElementById('actTitle').value = '感統擺放闖關設計';
+      document.getElementById('actTags').value = ['#感統', ...usedNames].join(' ');
+      tempPhotos = [{ data: url, caption: '感統器材擺放平面圖' }];
+      renderPhotosEditor();
+      showToast('已匯入平面圖，請填寫目標後儲存！');
+    }
+
+    // ---------- JSON 備份匯出與匯入 ----------
+    function exportData() {
+      const payload = {
+        version: 4,
+        exportedAt: new Date().toISOString(),
+        activities,
+        customCategories,
+        customItems,
+        uiPrefs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `治療室教具地圖備份_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast('已匯出完整 JSON 備份檔');
+    }
+
+    function importData(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed)) {
+            // 相容舊版純陣列格式
+            activities = parsed;
+          } else {
+            if (Array.isArray(parsed.activities)) activities = parsed.activities;
+            if (parsed.customCategories) customCategories = { ...DEFAULT_CATEGORIES, ...parsed.customCategories };
+            if (Array.isArray(parsed.customItems)) customItems = parsed.customItems;
+            if (parsed.uiPrefs) uiPrefs = { ...uiPrefs, ...parsed.uiPrefs };
+          }
+          saveStorage();
+          updatePrefsUI();
+          renderDomainTabs();
+          renderSubcategories();
+          renderPalette();
+          renderContent();
+          showToast('匯入還原成功！');
+        } catch {
+          showToast('JSON 檔案格式錯誤，匯入失敗');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
