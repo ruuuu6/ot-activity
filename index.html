@@ -517,6 +517,13 @@
       { id: 'trampoline', name: '彈簧床', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="33" fill="#475569" stroke="#1E293B" stroke-width="3"/><circle cx="40" cy="40" r="24" fill="#0F172A" stroke="#38BDF8" stroke-width="3" stroke-dasharray="4 4"/></svg>` },
       { id: 'hollow_arc', name: '空心圓弧環', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M14,54 A28,28 0 0,1 66,54" fill="none" stroke="#A855F7" stroke-width="11" stroke-linecap="round"/></svg>` },
       { id: 'hex_combo', name: '實心+空心六邊形', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="24,18 40,27 40,45 24,54 8,45 8,27" fill="#10B981" stroke="#047857" stroke-width="2.5"/><polygon points="56,26 72,35 72,53 56,62 40,53 40,35" fill="none" stroke="#059669" stroke-width="4"/></svg>` },
+      { id: 'pose_walk_back', name: '倒退走', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="48" cy="18" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M46,26 L44,44 M44,44 L34,62 M44,44 L54,60 M45,32 L58,36 M45,32 L34,38" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28,22 H12 M18,16 L12,22 L18,28" fill="none" stroke="#C97B59" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+      { id: 'pose_jump', name: '跳躍', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,42 M40,42 L26,52 L22,64 M40,42 L54,50 L60,60 M40,30 L24,20 M40,30 L56,20" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28,70 H52" fill="none" stroke="#C97B59" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3"/></svg>` },
+      { id: 'pose_prone', name: '趴姿', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="62" cy="36" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M54,44 L22,48 M22,48 L12,56 M50,44 L56,56 M46,45 L38,56" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10,60 H70" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></svg>` },
+      { id: 'pose_one_leg', name: '單腳站/跳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,44 M40,44 L40,66 M40,44 L54,48 L52,58 M40,30 L24,34 M40,30 L56,34" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
+      { id: 'pose_two_leg_jump', name: '雙腳跳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,42 M40,42 L32,56 M40,42 L48,56 M40,30 L26,24 M40,30 L54,24" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22,66 Q40,56 58,66" fill="none" stroke="#C97B59" stroke-width="3.5" stroke-linecap="round"/></svg>` },
+      { id: 'pose_prone_leg_up', name: '趴姿抬起一腳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="62" cy="36" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M54,44 L26,48 M26,48 L12,56 M26,48 L14,32 M50,44 L56,56 M46,45 L38,56" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10,60 H70" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></svg>` },
+      { id: 'pose_heel_toe', name: '腳跟碰腳尖走', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,44 M40,44 L36,62 L40,62 M40,44 L48,62 L52,62 M40,30 L22,34 M40,30 L58,34" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16,66 H64" fill="none" stroke="#C97B59" stroke-width="3.5" stroke-linecap="round"/></svg>` },
       { id: 'arrow', name: '動線箭頭', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M12,40 H58 M42,24 L60,40 L42,56" fill="none" stroke="#C97B59" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>` }
     ];
 
@@ -1533,10 +1540,17 @@
           isDrawing = false;
           baseDrawSnapshot = null;
           if (currentStroke) {
-            drawStrokes.push(currentStroke);
-            selectedStrokeId = currentStroke.id;
-            currentStroke = null;
-            renderDrawCanvas();
+            if (currentStroke.type === 'circle' || currentStroke.type === 'ellipse' || currentStroke.type === 'line') {
+              convertShapeToCanvasItem(currentStroke);
+              currentStroke = null;
+              renderDrawCanvas();
+              setCanvasTool('select');
+            } else {
+              drawStrokes.push(currentStroke);
+              selectedStrokeId = currentStroke.id;
+              currentStroke = null;
+              renderDrawCanvas();
+            }
           }
           drawCtx.closePath();
           drawCtx.globalCompositeOperation = 'source-over';
@@ -1840,7 +1854,50 @@
       clearDrawing();
     }
 
-    function renderCanvasSnapshotDataURL() {
+    function convertShapeToCanvasItem(s) {
+      let cx = 0, cy = 0, w = 80, h = 80, svg = '', name = '圖形';
+      const sw = Math.max(2, s.width || 4);
+      const col = s.color || '#C97B59';
+      if (s.type === 'circle') {
+        const r = Math.max(12, Math.hypot(s.x2 - s.x1, s.y2 - s.y1));
+        cx = s.x1; cy = s.y1; w = r * 2; h = r * 2; name = '圓形';
+        svg = `<svg viewBox="0 0 ${w + sw * 2} ${h + sw * 2}" class="w-full h-full"><circle cx="${r + sw}" cy="${r + sw}" r="${r}" fill="${col}18" stroke="${col}" stroke-width="${sw}"/></svg>`;
+      } else if (s.type === 'ellipse') {
+        const rx = Math.max(12, Math.abs(s.x2 - s.x1));
+        const ry = Math.max(12, Math.abs(s.y2 - s.y1));
+        cx = (s.x1 + s.x2) / 2; cy = (s.y1 + s.y2) / 2; w = rx * 2; h = ry * 2; name = '橢圓形';
+        svg = `<svg viewBox="0 0 ${w + sw * 2} ${h + sw * 2}" class="w-full h-full"><ellipse cx="${rx + sw}" cy="${ry + sw}" rx="${rx}" ry="${ry}" fill="${col}18" stroke="${col}" stroke-width="${sw}"/></svg>`;
+      } else if (s.type === 'line') {
+        const minX = Math.min(s.x1, s.x2), minY = Math.min(s.y1, s.y2);
+        const maxX = Math.max(s.x1, s.x2), maxY = Math.max(s.y1, s.y2);
+        w = Math.max(20, maxX - minX); h = Math.max(20, maxY - minY);
+        cx = (s.x1 + s.x2) / 2; cy = (s.y1 + s.y2) / 2; name = '線條';
+        const lx1 = s.x1 - minX + sw, ly1 = s.y1 - minY + sw;
+        const lx2 = s.x2 - minX + sw, ly2 = s.y2 - minY + sw;
+        svg = `<svg viewBox="0 0 ${w + sw * 2} ${h + sw * 2}" class="w-full h-full"><line x1="${lx1}" y1="${ly1}" x2="${lx2}" y2="${ly2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/></svg>`;
+      }
+      const obj = {
+        uid: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        itemId: s.type,
+        name,
+        photo: '',
+        svg,
+        x: cx,
+        y: cy,
+        scaleX: Math.max(0.5, Number((w / 80).toFixed(2))),
+        scaleY: Math.max(0.5, Number((h / 80).toFixed(2))),
+        rotation: 0,
+        flipX: 1,
+        level: 1,
+        z: canvasItems.length + 1
+      };
+      canvasItems.push(obj);
+      selectedCanvasId = obj.uid;
+      renderCanvasItems();
+      showToast(`已建立可拖曳「${name}」物件`);
+    }
+
+    async function renderCanvasSnapshotDataURL() {
       const board = document.getElementById('canvasBoard');
       const out = document.createElement('canvas');
       out.width = board.clientWidth || 700;
@@ -1848,13 +1905,39 @@
       const ctx = out.getContext('2d');
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, out.width, out.height);
+
+      const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
+      for (const it of sorted) {
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            ctx.save();
+            ctx.translate(it.x, it.y);
+            ctx.rotate(((it.rotation || 0) * Math.PI) / 180);
+            ctx.scale((it.scaleX ?? 1) * (it.flipX ?? 1), it.scaleY ?? 1);
+            ctx.drawImage(img, -40, -40, 80, 80);
+            ctx.restore();
+            resolve();
+          };
+          img.onerror = () => resolve();
+          if (it.photo) {
+            img.src = it.photo;
+          } else {
+            let svgText = it.svg || '';
+            if (!svgText.includes('xmlns=')) svgText = svgText.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+          }
+        });
+      }
+
       const d = document.getElementById('drawCanvas');
-      ctx.drawImage(d, 0, 0);
+      if (d) ctx.drawImage(d, 0, 0);
       return out.toDataURL('image/png');
     }
 
-    function downloadCanvasPNG() {
-      const url = renderCanvasSnapshotDataURL();
+    async function downloadCanvasPNG() {
+      const url = await renderCanvasSnapshotDataURL();
       const a = document.createElement('a');
       a.href = url;
       a.download = `sensory-setting-${Date.now()}.png`;
@@ -1862,8 +1945,8 @@
       showToast('已下載畫布平面圖');
     }
 
-    function saveCanvasAsActivity() {
-      const url = renderCanvasSnapshotDataURL();
+    async function saveCanvasAsActivity() {
+      const url = await renderCanvasSnapshotDataURL();
       const act = {
         id: `sensory-${Date.now()}`,
         title: `感統擺放設計 ${new Date().toLocaleDateString('zh-TW')}`,
