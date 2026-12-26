@@ -152,6 +152,7 @@
             <button id="toolCircleBtn" type="button" onclick="setCanvasTool('circle')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⭕ 圓形</button>
             <button id="toolEllipseBtn" type="button" onclick="setCanvasTool('ellipse')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⬭ 橢圓形</button>
             <button id="toolEraserBtn" type="button" onclick="setCanvasTool('eraser')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🧽 橡皮擦</button>
+            <button type="button" onclick="undoDrawing()" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition" title="清除上一步">↩ 復原</button>
             <button type="button" onclick="clearDrawing()" class="px-2.5 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">清筆跡</button>
           </div>
           <div class="flex items-center gap-2 flex-wrap bg-cream px-2.5 py-1 rounded-xl border border-clay/70">
@@ -576,6 +577,12 @@
     let drawCtx = null;
     let baseDrawSnapshot = null;
     let shapeStart = { x: 0, y: 0 };
+    let drawStrokes = [];
+    let drawHistory = [];
+    let selectedStrokeId = null;
+    let draggingStroke = null;
+    let strokeDragStart = { x: 0, y: 0 };
+    let currentStroke = null;
     let draggingItem = null;
     let rotatingItem = null;
     let resizingItem = null;
@@ -1481,6 +1488,15 @@
       resizeDrawCanvas();
 
       window.addEventListener('pointermove', (e) => {
+        if (draggingStroke && canvasTool === 'select') {
+          const pt = getDrawPoint(e, dCanvas);
+          const dx = pt.x - strokeDragStart.x;
+          const dy = pt.y - strokeDragStart.y;
+          moveStrokeBy(draggingStroke, dx, dy);
+          strokeDragStart = pt;
+          renderDrawCanvas();
+          return;
+        }
         if (resizingItem) {
           const dx = (e.clientX - resizingItem.startX) / 55;
           const dy = (e.clientY - resizingItem.startY) / 55;
@@ -1510,72 +1526,224 @@
         draggingItem = null;
         rotatingItem = null;
         resizingItem = null;
+        if (draggingStroke) {
+          draggingStroke = null;
+        }
         if (isDrawing) {
           isDrawing = false;
           baseDrawSnapshot = null;
+          if (currentStroke) {
+            drawStrokes.push(currentStroke);
+            selectedStrokeId = currentStroke.id;
+            currentStroke = null;
+            renderDrawCanvas();
+          }
           drawCtx.closePath();
           drawCtx.globalCompositeOperation = 'source-over';
         }
       });
 
       dCanvas.addEventListener('pointerdown', (e) => {
-        if (canvasTool === 'select') return;
+        const pt = getDrawPoint(e, dCanvas);
+        if (canvasTool === 'select') {
+          const hit = hitTestStroke(pt.x, pt.y);
+          if (hit) {
+            e.stopPropagation();
+            selectedCanvasId = null;
+            selectedStrokeId = hit.id;
+            draggingStroke = hit;
+            strokeDragStart = pt;
+            saveDrawHistory();
+            renderCanvasItems();
+            renderDrawCanvas();
+          } else if (selectedStrokeId) {
+            selectedStrokeId = null;
+            renderDrawCanvas();
+          }
+          return;
+        }
         e.preventDefault();
         if (!dCanvas.width || !dCanvas.height) resizeDrawCanvas();
-        const pt = getDrawPoint(e, dCanvas);
+        saveDrawHistory();
         isDrawing = true;
         shapeStart = pt;
-        drawCtx.lineCap = 'round';
-        drawCtx.lineJoin = 'round';
+        selectedCanvasId = null;
+        renderCanvasItems();
         if (canvasTool === 'eraser') {
-          drawCtx.globalCompositeOperation = 'destination-out';
-          drawCtx.lineWidth = Math.max(14, penWidth * 3);
-          drawCtx.beginPath();
-          drawCtx.moveTo(pt.x, pt.y);
+          currentStroke = {
+            id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            type: 'eraser',
+            width: Math.max(14, penWidth * 3),
+            points: [pt]
+          };
         } else if (canvasTool === 'pen') {
-          drawCtx.globalCompositeOperation = 'source-over';
-          drawCtx.strokeStyle = penColor;
-          drawCtx.lineWidth = penWidth;
-          drawCtx.beginPath();
-          drawCtx.moveTo(pt.x, pt.y);
+          currentStroke = {
+            id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            type: 'pen',
+            color: penColor,
+            width: penWidth,
+            points: [pt]
+          };
         } else {
-          drawCtx.globalCompositeOperation = 'source-over';
-          drawCtx.strokeStyle = penColor;
-          drawCtx.fillStyle = `${penColor}18`;
-          drawCtx.lineWidth = penWidth;
-          baseDrawSnapshot = drawCtx.getImageData(0, 0, dCanvas.width, dCanvas.height);
+          currentStroke = {
+            id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            type: canvasTool,
+            color: penColor,
+            width: penWidth,
+            x1: pt.x, y1: pt.y,
+            x2: pt.x, y2: pt.y
+          };
         }
+        renderDrawCanvas();
       });
 
       dCanvas.addEventListener('pointermove', (e) => {
-        if (!isDrawing) return;
+        if (!isDrawing || !currentStroke) return;
         const pt = getDrawPoint(e, dCanvas);
-        if (canvasTool === 'eraser' || canvasTool === 'pen') {
-          drawCtx.lineTo(pt.x, pt.y);
-          drawCtx.stroke();
-        } else if (baseDrawSnapshot) {
-          drawCtx.putImageData(baseDrawSnapshot, 0, 0);
-          drawCtx.beginPath();
-          if (canvasTool === 'line') {
-            drawCtx.moveTo(shapeStart.x, shapeStart.y);
-            drawCtx.lineTo(pt.x, pt.y);
-            drawCtx.stroke();
-          } else if (canvasTool === 'circle') {
-            const r = Math.hypot(pt.x - shapeStart.x, pt.y - shapeStart.y);
-            drawCtx.arc(shapeStart.x, shapeStart.y, r, 0, Math.PI * 2);
-            drawCtx.fill();
-            drawCtx.stroke();
-          } else if (canvasTool === 'ellipse') {
-            const rx = Math.abs(pt.x - shapeStart.x) || 1;
-            const ry = Math.abs(pt.y - shapeStart.y) || 1;
-            const cx = (shapeStart.x + pt.x) / 2;
-            const cy = (shapeStart.y + pt.y) / 2;
-            drawCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-            drawCtx.fill();
-            drawCtx.stroke();
-          }
+        if (currentStroke.type === 'eraser' || currentStroke.type === 'pen') {
+          currentStroke.points.push(pt);
+        } else {
+          currentStroke.x2 = pt.x;
+          currentStroke.y2 = pt.y;
         }
+        renderDrawCanvas();
       });
+    }
+
+    function saveDrawHistory() {
+      drawHistory.push(JSON.parse(JSON.stringify(drawStrokes)));
+      if (drawHistory.length > 40) drawHistory.shift();
+    }
+
+    function undoDrawing() {
+      if (!drawHistory.length) {
+        if (drawStrokes.length) {
+          drawStrokes.pop();
+          selectedStrokeId = null;
+          renderDrawCanvas();
+          showToast('已清除上一步筆跡');
+        } else {
+          showToast('沒有可復原的筆跡');
+        }
+        return;
+      }
+      drawStrokes = drawHistory.pop();
+      if (selectedStrokeId && !drawStrokes.some(s => s.id === selectedStrokeId)) {
+        selectedStrokeId = null;
+      }
+      renderDrawCanvas();
+      showToast('已復原上一步');
+    }
+
+    function moveStrokeBy(s, dx, dy) {
+      if (s.type === 'pen' || s.type === 'eraser') {
+        s.points.forEach(p => { p.x += dx; p.y += dy; });
+      } else {
+        s.x1 += dx; s.y1 += dy;
+        s.x2 += dx; s.y2 += dy;
+      }
+    }
+
+    function getStrokeBounds(s) {
+      if (s.type === 'pen' || s.type === 'eraser') {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        s.points.forEach(p => {
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        });
+        const pad = Math.max(8, (s.width || 4) / 2);
+        return { x: minX - pad, y: minY - pad, w: (maxX - minX) + pad * 2, h: (maxY - minY) + pad * 2 };
+      }
+      if (s.type === 'circle') {
+        const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+        return { x: s.x1 - r - 6, y: s.y1 - r - 6, w: (r + 6) * 2, h: (r + 6) * 2 };
+      }
+      const minX = Math.min(s.x1, s.x2);
+      const minY = Math.min(s.y1, s.y2);
+      const maxX = Math.max(s.x1, s.x2);
+      const maxY = Math.max(s.y1, s.y2);
+      return { x: minX - 8, y: minY - 8, w: (maxX - minX) + 16, h: (maxY - minY) + 16 };
+    }
+
+    function hitTestStroke(x, y) {
+      for (let i = drawStrokes.length - 1; i >= 0; i--) {
+        const s = drawStrokes[i];
+        if (s.type === 'eraser') continue;
+        const b = getStrokeBounds(s);
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return s;
+      }
+      return null;
+    }
+
+    function drawSingleStroke(ctx, s) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (s.type === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        s.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+      } else if (s.type === 'pen') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        s.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+      } else if (s.type === 'line') {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1);
+        ctx.lineTo(s.x2, s.y2);
+        ctx.stroke();
+      } else if (s.type === 'circle') {
+        const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+        ctx.strokeStyle = s.color;
+        ctx.fillStyle = `${s.color}18`;
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        ctx.arc(s.x1, s.y1, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (s.type === 'ellipse') {
+        const rx = Math.abs(s.x2 - s.x1) || 1;
+        const ry = Math.abs(s.y2 - s.y1) || 1;
+        const cx = (s.x1 + s.x2) / 2;
+        const cy = (s.y1 + s.y2) / 2;
+        ctx.strokeStyle = s.color;
+        ctx.fillStyle = `${s.color}18`;
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderDrawCanvas() {
+      const dCanvas = document.getElementById('drawCanvas');
+      if (!dCanvas || !drawCtx) return;
+      drawCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
+      drawStrokes.forEach(s => drawSingleStroke(drawCtx, s));
+      if (currentStroke) drawSingleStroke(drawCtx, currentStroke);
+      if (selectedStrokeId && canvasTool === 'select') {
+        const sel = drawStrokes.find(s => s.id === selectedStrokeId);
+        if (sel) {
+          const b = getStrokeBounds(sel);
+          drawCtx.save();
+          drawCtx.strokeStyle = '#C97B59';
+          drawCtx.lineWidth = 2;
+          drawCtx.setLineDash([5, 4]);
+          drawCtx.strokeRect(b.x, b.y, b.w, b.h);
+          drawCtx.restore();
+        }
+      }
     }
 
     function resizeDrawCanvas() {
@@ -1585,16 +1753,10 @@
       const w = board.clientWidth || 600;
       const h = board.clientHeight || 460;
       if (dCanvas.width === w && dCanvas.height === h) return;
-      const prev = document.createElement('canvas');
-      prev.width = dCanvas.width || w;
-      prev.height = dCanvas.height || h;
-      if (dCanvas.width && dCanvas.height) {
-        prev.getContext('2d').drawImage(dCanvas, 0, 0);
-      }
       dCanvas.width = w;
       dCanvas.height = h;
       drawCtx = dCanvas.getContext('2d');
-      drawCtx.drawImage(prev, 0, 0);
+      renderDrawCanvas();
     }
 
     function setPenColor(color) {
@@ -1617,6 +1779,7 @@
       canvasTool = tool;
       const dCanvas = document.getElementById('drawCanvas');
       dCanvas.style.pointerEvents = tool === 'select' ? 'none' : 'auto';
+      renderDrawCanvas();
       ['select', 'pen', 'line', 'circle', 'ellipse', 'eraser'].forEach(t => {
         const btn = document.getElementById(`tool${t[0].toUpperCase() + t.slice(1)}Btn`);
         if (btn) btn.className = `px-2.5 py-1.5 rounded-lg border transition ${tool === t ? 'bg-slateInk text-white border-slateInk' : 'bg-white border-clay hover:bg-warm'}`;
@@ -1653,13 +1816,22 @@
       renderCanvasItems();
     }
     function deleteSelected() {
+      if (selectedStrokeId) {
+        saveDrawHistory();
+        drawStrokes = drawStrokes.filter(s => s.id !== selectedStrokeId);
+        selectedStrokeId = null;
+        renderDrawCanvas();
+        return;
+      }
       canvasItems = canvasItems.filter(i => i.uid !== selectedCanvasId);
       selectedCanvasId = null;
       renderCanvasItems();
     }
     function clearDrawing() {
-      const d = document.getElementById('drawCanvas');
-      d.getContext('2d').clearRect(0, 0, d.width, d.height);
+      if (drawStrokes.length) saveDrawHistory();
+      drawStrokes = [];
+      selectedStrokeId = null;
+      renderDrawCanvas();
     }
     function clearCanvasAll() {
       canvasItems = [];
@@ -1789,7 +1961,7 @@
       handleCustomItemPhoto, saveCustomItem, renamePaletteItem, deletePaletteItem,
       addItemToCanvas, onItemPointerDown, onRotateHandleDown, onResizeHandleDown, setOrientationSelected, rotateSelected, flipSelected,
       scaleSelected, scaleAxisSelected, setLevelSelected, layerSelected, duplicateSelected, deleteSelected,
-      setCanvasTool, setPenColor, setPenWidth, clearDrawing, clearCanvasAll, downloadCanvasPNG, saveCanvasAsActivity,
+      setCanvasTool, setPenColor, setPenWidth, undoDrawing, clearDrawing, clearCanvasAll, downloadCanvasPNG, saveCanvasAsActivity,
       openSyncModal, closeSyncModal, exportData, importData, resetDemoData,
       get tempPhotos() { return tempPhotos; },
       get tempVariants() { return tempVariants; }
