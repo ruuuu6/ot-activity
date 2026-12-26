@@ -152,7 +152,8 @@
             <button id="toolCircleBtn" type="button" onclick="setCanvasTool('circle')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⭕ 圓形</button>
             <button id="toolEllipseBtn" type="button" onclick="setCanvasTool('ellipse')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⬭ 橢圓形</button>
             <button id="toolEraserBtn" type="button" onclick="setCanvasTool('eraser')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🧽 橡皮擦</button>
-            <button type="button" onclick="undoDrawing()" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition" title="清除上一步">↩ 復原</button>
+            <button type="button" onclick="addTextNoteToCanvas()" class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100 transition" title="新增可拖曳的玩法備註文字">📝 文字備註</button>
+            <button type="button" onclick="undoDrawing()" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition" title="清除上一步（含元素與筆跡）">↩ 復原</button>
             <button type="button" onclick="clearDrawing()" class="px-2.5 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">清筆跡</button>
           </div>
           <div class="flex items-center gap-2 flex-wrap bg-cream px-2.5 py-1 rounded-xl border border-clay/70">
@@ -167,6 +168,10 @@
             <span id="penWidthLabel" class="text-[11px] font-bold w-6 text-center">4px</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
+            <label class="flex items-center gap-1 px-2 py-1 rounded-lg bg-warm hover:bg-clay/60 transition cursor-pointer" title="修改選取的滾筒或器材顏色">
+              <span>🎨 改色</span>
+              <input id="itemRecolorInput" type="color" value="#DC2626" onchange="recolorSelectedItem(this.value)" class="w-5 h-5 rounded border-0 bg-transparent cursor-pointer" />
+            </label>
             <button type="button" onclick="setOrientationSelected('horizontal')" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="水平擺放">↔ 水平</button>
             <button type="button" onclick="setOrientationSelected('vertical')" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="垂直擺放">↕ 垂直</button>
             <button type="button" onclick="flipSelected()" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">⇄ 翻轉</button>
@@ -185,7 +190,7 @@
         <div id="canvasBoard" class="relative w-full h-[460px] sm:h-[520px] bg-white rounded-3xl border-2 border-clay shadow-inner overflow-hidden touch-none select-none"
           style="background-image: radial-gradient(#d8ceb8 1px, transparent 1px); background-size: 22px 22px;">
           <div id="canvasItemsLayer" class="absolute inset-0"></div>
-          <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[999]"></canvas>
         </div>
 
         <!-- 畫布底部動作 -->
@@ -586,6 +591,7 @@
     let shapeStart = { x: 0, y: 0 };
     let drawStrokes = [];
     let drawHistory = [];
+    let canvasHistory = [];
     let selectedStrokeId = null;
     let draggingStroke = null;
     let strokeDragStart = { x: 0, y: 0 };
@@ -1412,6 +1418,7 @@
     function addItemToCanvas(itemId) {
       const def = getAllPaletteItems().find(i => i.id === itemId);
       if (!def) return;
+      saveCanvasState();
       const obj = {
         uid: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         itemId: def.id,
@@ -1432,6 +1439,74 @@
       renderCanvasItems();
     }
 
+    function addTextNoteToCanvas() {
+      const text = prompt('請輸入玩法備註或文字標籤：', '這裡放滾筒，雙手撐地往前爬');
+      if (!text || !text.trim()) return;
+      saveCanvasState();
+      const escaped = text.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const w = Math.max(120, Math.min(340, escaped.length * 16 + 32));
+      const h = 44;
+      const svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="10" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/><text x="${w / 2}" y="${h / 2 + 5}" text-anchor="middle" fill="#422006" font-size="14" font-weight="bold">${escaped}</text></svg>`;
+      const obj = {
+        uid: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        itemId: 'text_note',
+        name: text.trim(),
+        isTextNote: true,
+        text: text.trim(),
+        photo: '',
+        svg,
+        x: 180 + Math.random() * 120,
+        y: 90 + Math.random() * 80,
+        scaleX: Math.max(1.2, Number((w / 80).toFixed(2))),
+        scaleY: 0.7,
+        rotation: 0,
+        flipX: 1,
+        level: 1,
+        z: canvasItems.length + 1
+      };
+      canvasItems.push(obj);
+      selectedCanvasId = obj.uid;
+      renderCanvasItems();
+      setCanvasTool('select');
+      showToast('已新增文字備註（雙擊可修改內容）');
+    }
+
+    function editTextNoteItem(uid) {
+      const it = canvasItems.find(i => i.uid === uid);
+      if (!it || !it.isTextNote) return;
+      const next = prompt('修改文字備註：', it.text || it.name);
+      if (!next || !next.trim()) return;
+      saveCanvasState();
+      it.text = next.trim();
+      it.name = next.trim();
+      const escaped = it.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const w = Math.max(120, Math.min(340, escaped.length * 16 + 32));
+      const h = 44;
+      it.svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="10" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/><text x="${w / 2}" y="${h / 2 + 5}" text-anchor="middle" fill="#422006" font-size="14" font-weight="bold">${escaped}</text></svg>`;
+      it.scaleX = Math.max(1.2, Number((w / 80).toFixed(2)));
+      renderCanvasItems();
+      showToast('已更新文字備註');
+    }
+
+    function recolorSelectedItem(color) {
+      const it = getSelected();
+      if (!it) {
+        showToast('請先點選一個滾筒或器材');
+        return;
+      }
+      if (it.photo || !it.svg) {
+        showToast('上傳的照片無法直接改色');
+        return;
+      }
+      saveCanvasState();
+      const updated = it.svg
+        .replace(/fill="(?!none|#FAF7F2|#FFFFFF|#fff)[^"]*"/gi, `fill="${color}"`)
+        .replace(/stroke="(?!none|#FAF7F2|#FFFFFF|#fff)[^"]*"/gi, `stroke="${color}"`);
+      it.svg = updated;
+      renderCanvasItems();
+      showToast('已更換器材顏色');
+    }
+
     function renderCanvasItems() {
       const layer = document.getElementById('canvasItemsLayer');
       const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
@@ -1439,7 +1514,7 @@
         const selected = it.uid === selectedCanvasId;
         const sx = (it.scaleX ?? 1) * (it.flipX ?? 1);
         const sy = it.scaleY ?? 1;
-        return `<div data-uid="${it.uid}" onpointerdown="onItemPointerDown(event, '${it.uid}')"
+        return `<div data-uid="${it.uid}" onpointerdown="onItemPointerDown(event, '${it.uid}')" ondblclick="editTextNoteItem('${it.uid}')"
           class="absolute w-20 h-20 cursor-move flex items-center justify-center rounded-xl ${selected ? 'ring-2 ring-terra bg-terra/5' : ''}"
           style="left:${it.x}px; top:${it.y}px; z-index:${it.z}; transform: translate(-50%,-50%) rotate(${it.rotation}deg) scale(${sx}, ${sy});">
           ${it.photo ? `<img src="${it.photo}" class="w-full h-full object-contain pointer-events-none" />` : it.svg}
@@ -1625,26 +1700,40 @@
     }
 
     function saveDrawHistory() {
-      drawHistory.push(JSON.parse(JSON.stringify(drawStrokes)));
-      if (drawHistory.length > 40) drawHistory.shift();
+      saveCanvasState();
+    }
+
+    function saveCanvasState() {
+      canvasHistory.push({
+        items: JSON.parse(JSON.stringify(canvasItems)),
+        strokes: JSON.parse(JSON.stringify(drawStrokes))
+      });
+      if (canvasHistory.length > 50) canvasHistory.shift();
     }
 
     function undoDrawing() {
-      if (!drawHistory.length) {
+      if (!canvasHistory.length) {
         if (drawStrokes.length) {
           drawStrokes.pop();
           selectedStrokeId = null;
           renderDrawCanvas();
           showToast('已清除上一步筆跡');
+        } else if (canvasItems.length) {
+          canvasItems.pop();
+          selectedCanvasId = null;
+          renderCanvasItems();
+          showToast('已復原上一步元素');
         } else {
-          showToast('沒有可復原的筆跡');
+          showToast('沒有可復原的動作');
         }
         return;
       }
-      drawStrokes = drawHistory.pop();
-      if (selectedStrokeId && !drawStrokes.some(s => s.id === selectedStrokeId)) {
-        selectedStrokeId = null;
-      }
+      const prev = canvasHistory.pop();
+      canvasItems = prev.items || [];
+      drawStrokes = prev.strokes || [];
+      if (selectedCanvasId && !canvasItems.some(i => i.uid === selectedCanvasId)) selectedCanvasId = null;
+      if (selectedStrokeId && !drawStrokes.some(s => s.id === selectedStrokeId)) selectedStrokeId = null;
+      renderCanvasItems();
       renderDrawCanvas();
       showToast('已復原上一步');
     }
@@ -1831,27 +1920,33 @@
     }
     function deleteSelected() {
       if (selectedStrokeId) {
-        saveDrawHistory();
+        saveCanvasState();
         drawStrokes = drawStrokes.filter(s => s.id !== selectedStrokeId);
         selectedStrokeId = null;
         renderDrawCanvas();
         return;
       }
-      canvasItems = canvasItems.filter(i => i.uid !== selectedCanvasId);
-      selectedCanvasId = null;
-      renderCanvasItems();
+      if (selectedCanvasId) {
+        saveCanvasState();
+        canvasItems = canvasItems.filter(i => i.uid !== selectedCanvasId);
+        selectedCanvasId = null;
+        renderCanvasItems();
+      }
     }
     function clearDrawing() {
-      if (drawStrokes.length) saveDrawHistory();
+      if (drawStrokes.length) saveCanvasState();
       drawStrokes = [];
       selectedStrokeId = null;
       renderDrawCanvas();
     }
     function clearCanvasAll() {
+      if (canvasItems.length || drawStrokes.length) saveCanvasState();
       canvasItems = [];
       selectedCanvasId = null;
+      drawStrokes = [];
+      selectedStrokeId = null;
       renderCanvasItems();
-      clearDrawing();
+      renderDrawCanvas();
     }
 
     function convertShapeToCanvasItem(s) {
@@ -2042,7 +2137,7 @@
       addSubcategory, renameSubcategory, deleteSubcategory,
       openCustomItemModal, closeCustomItemModal, switchCustomItemTab,
       handleCustomItemPhoto, saveCustomItem, renamePaletteItem, deletePaletteItem,
-      addItemToCanvas, onItemPointerDown, onRotateHandleDown, onResizeHandleDown, setOrientationSelected, rotateSelected, flipSelected,
+      addItemToCanvas, addTextNoteToCanvas, editTextNoteItem, recolorSelectedItem, onItemPointerDown, onRotateHandleDown, onResizeHandleDown, setOrientationSelected, rotateSelected, flipSelected,
       scaleSelected, scaleAxisSelected, setLevelSelected, layerSelected, duplicateSelected, deleteSelected,
       setCanvasTool, setPenColor, setPenWidth, undoDrawing, clearDrawing, clearCanvasAll, downloadCanvasPNG, saveCanvasAsActivity,
       openSyncModal, closeSyncModal, exportData, importData, resetDemoData,
