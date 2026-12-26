@@ -147,17 +147,32 @@
         <div class="bg-white rounded-2xl border border-clay p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <div class="flex items-center gap-1.5 flex-wrap">
             <button id="toolSelectBtn" type="button" onclick="setCanvasTool('select')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🖱️ 選取拖曳</button>
-            <button id="toolPenOrangeBtn" type="button" onclick="setCanvasTool('penOrange')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🟠 動線筆</button>
-            <button id="toolPenBlueBtn" type="button" onclick="setCanvasTool('penBlue')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🔵 重點筆</button>
+            <button id="toolPenBtn" type="button" onclick="setCanvasTool('pen')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">✏️ 畫筆</button>
+            <button id="toolLineBtn" type="button" onclick="setCanvasTool('line')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">📏 直線/斜線</button>
+            <button id="toolCircleBtn" type="button" onclick="setCanvasTool('circle')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⭕ 圓形</button>
+            <button id="toolEllipseBtn" type="button" onclick="setCanvasTool('ellipse')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⬭ 橢圓形</button>
             <button id="toolEraserBtn" type="button" onclick="setCanvasTool('eraser')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🧽 橡皮擦</button>
-            <button type="button" onclick="clearDrawing()" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">清筆跡</button>
+            <button type="button" onclick="clearDrawing()" class="px-2.5 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">清筆跡</button>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap bg-cream px-2.5 py-1 rounded-xl border border-clay/70">
+            <span class="text-[11px] text-stone-500">顏色：</span>
+            <button type="button" onclick="setPenColor('#C97B59')" data-color="#C97B59" class="pen-color-btn w-5 h-5 rounded-full bg-[#C97B59] ring-2 ring-offset-1 ring-slateInk" title="陶土橘"></button>
+            <button type="button" onclick="setPenColor('#2563EB')" data-color="#2563EB" class="pen-color-btn w-5 h-5 rounded-full bg-[#2563EB]" title="寶藍色"></button>
+            <button type="button" onclick="setPenColor('#16A34A')" data-color="#16A34A" class="pen-color-btn w-5 h-5 rounded-full bg-[#16A34A]" title="草綠色"></button>
+            <button type="button" onclick="setPenColor('#DC2626')" data-color="#DC2626" class="pen-color-btn w-5 h-5 rounded-full bg-[#DC2626]" title="警示紅"></button>
+            <button type="button" onclick="setPenColor('#2F3640')" data-color="#2F3640" class="pen-color-btn w-5 h-5 rounded-full bg-[#2F3640]" title="墨黑色"></button>
+            <span class="text-[11px] text-stone-500 ml-1">粗細：</span>
+            <input id="penWidthInput" type="range" min="2" max="16" value="4" oninput="setPenWidth(this.value)" class="w-20 accent-sage cursor-pointer" />
+            <span id="penWidthLabel" class="text-[11px] font-bold w-6 text-center">4px</span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="setOrientationSelected('horizontal')" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="水平擺放">↔ 水平</button>
             <button type="button" onclick="setOrientationSelected('vertical')" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="垂直擺放">↕ 垂直</button>
             <button type="button" onclick="flipSelected()" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">⇄ 翻轉</button>
-            <button type="button" onclick="scaleSelected(-0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">縮</button>
-            <button type="button" onclick="scaleSelected(0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">放</button>
+            <button type="button" onclick="scaleAxisSelected('x', -0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="縮短寬度">寬-</button>
+            <button type="button" onclick="scaleAxisSelected('x', 0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="拉長寬度">寬+</button>
+            <button type="button" onclick="scaleAxisSelected('y', -0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="縮短高度">高-</button>
+            <button type="button" onclick="scaleAxisSelected('y', 0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="拉長高度">高+</button>
             <button type="button" onclick="layerSelected('up')" class="px-2 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 transition">上層</button>
             <button type="button" onclick="layerSelected('down')" class="px-2 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 transition">下層</button>
             <button type="button" onclick="duplicateSelected()" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">複製</button>
@@ -555,10 +570,15 @@
     let canvasItems = [];
     let selectedCanvasId = null;
     let canvasTool = 'select';
+    let penColor = '#C97B59';
+    let penWidth = 4;
     let isDrawing = false;
     let drawCtx = null;
+    let baseDrawSnapshot = null;
+    let shapeStart = { x: 0, y: 0 };
     let draggingItem = null;
     let rotatingItem = null;
+    let resizingItem = null;
     let dragOffset = { x: 0, y: 0 };
 
     function checkStorageAvailability() {
@@ -1386,7 +1406,8 @@
         svg: def.svg || '',
         x: 120 + Math.random() * 140,
         y: 120 + Math.random() * 100,
-        scale: 1,
+        scaleX: 1,
+        scaleY: 1,
         rotation: 0,
         flipX: 1,
         level: 1,
@@ -1402,11 +1423,14 @@
       const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
       layer.innerHTML = sorted.map(it => {
         const selected = it.uid === selectedCanvasId;
+        const sx = (it.scaleX ?? 1) * (it.flipX ?? 1);
+        const sy = it.scaleY ?? 1;
         return `<div data-uid="${it.uid}" onpointerdown="onItemPointerDown(event, '${it.uid}')"
           class="absolute w-20 h-20 cursor-move flex items-center justify-center rounded-xl ${selected ? 'ring-2 ring-terra bg-terra/5' : ''}"
-          style="left:${it.x}px; top:${it.y}px; z-index:${it.z}; transform: translate(-50%,-50%) rotate(${it.rotation}deg) scale(${it.scale * it.flipX}, ${it.scale});">
+          style="left:${it.x}px; top:${it.y}px; z-index:${it.z}; transform: translate(-50%,-50%) rotate(${it.rotation}deg) scale(${sx}, ${sy});">
           ${it.photo ? `<img src="${it.photo}" class="w-full h-full object-contain pointer-events-none" />` : it.svg}
-          ${selected ? `<div onpointerdown="onRotateHandleDown(event, '${it.uid}')" title="拖曳指標任意轉動方向" class="absolute -top-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-sage border-2 border-white shadow cursor-grab flex items-center justify-center text-[9px] text-white font-bold">↻</div>` : ''}
+          ${selected ? `<div onpointerdown="onRotateHandleDown(event, '${it.uid}')" title="拖曳指標任意轉動方向" class="absolute -top-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-sage border-2 border-white shadow cursor-grab flex items-center justify-center text-[9px] text-white font-bold">↻</div>
+          <div onpointerdown="onResizeHandleDown(event, '${it.uid}')" title="拖曳自由縮放長寬" class="absolute -bottom-2.5 -right-2.5 w-4 h-4 rounded-full bg-terra border-2 border-white shadow cursor-nwse-resize"></div>` : ''}
         </div>`;
       }).join('');
     }
@@ -1414,6 +1438,19 @@
     function onRotateHandleDown(e, uid) {
       e.stopPropagation();
       rotatingItem = canvasItems.find(i => i.uid === uid);
+    }
+
+    function onResizeHandleDown(e, uid) {
+      e.stopPropagation();
+      const it = canvasItems.find(i => i.uid === uid);
+      if (!it) return;
+      resizingItem = {
+        item: it,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: it.scaleX ?? 1,
+        origY: it.scaleY ?? 1
+      };
     }
 
     function onItemPointerDown(e, uid) {
@@ -1427,12 +1464,31 @@
       renderCanvasItems();
     }
 
+    function getDrawPoint(e, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / (rect.width || 1);
+      const scaleY = canvas.height / (rect.height || 1);
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
     function initCanvasEvents() {
       const board = document.getElementById('canvasBoard');
       const dCanvas = document.getElementById('drawCanvas');
       drawCtx = dCanvas.getContext('2d');
+      resizeDrawCanvas();
 
       window.addEventListener('pointermove', (e) => {
+        if (resizingItem) {
+          const dx = (e.clientX - resizingItem.startX) / 55;
+          const dy = (e.clientY - resizingItem.startY) / 55;
+          resizingItem.item.scaleX = Math.max(0.35, Math.min(3.5, Number((resizingItem.origX + dx).toFixed(2))));
+          resizingItem.item.scaleY = Math.max(0.35, Math.min(3.5, Number((resizingItem.origY + dy).toFixed(2))));
+          renderCanvasItems();
+          return;
+        }
         if (rotatingItem) {
           const rect = board.getBoundingClientRect();
           const cx = rect.left + rotatingItem.x;
@@ -1450,42 +1506,118 @@
         }
       });
 
-      window.addEventListener('pointerup', () => { draggingItem = null; rotatingItem = null; });
-      dCanvas.addEventListener('pointermove', (e) => {
-        if (!isDrawing) return;
-        const rect = dCanvas.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
+      window.addEventListener('pointerup', () => {
+        draggingItem = null;
+        rotatingItem = null;
+        resizingItem = null;
+        if (isDrawing) {
+          isDrawing = false;
+          baseDrawSnapshot = null;
+          drawCtx.closePath();
+          drawCtx.globalCompositeOperation = 'source-over';
+        }
+      });
+
+      dCanvas.addEventListener('pointerdown', (e) => {
+        if (canvasTool === 'select') return;
+        e.preventDefault();
+        if (!dCanvas.width || !dCanvas.height) resizeDrawCanvas();
+        const pt = getDrawPoint(e, dCanvas);
+        isDrawing = true;
+        shapeStart = pt;
         drawCtx.lineCap = 'round';
         drawCtx.lineJoin = 'round';
         if (canvasTool === 'eraser') {
           drawCtx.globalCompositeOperation = 'destination-out';
-          drawCtx.lineWidth = 18;
+          drawCtx.lineWidth = Math.max(14, penWidth * 3);
+          drawCtx.beginPath();
+          drawCtx.moveTo(pt.x, pt.y);
+        } else if (canvasTool === 'pen') {
+          drawCtx.globalCompositeOperation = 'source-over';
+          drawCtx.strokeStyle = penColor;
+          drawCtx.lineWidth = penWidth;
+          drawCtx.beginPath();
+          drawCtx.moveTo(pt.x, pt.y);
         } else {
           drawCtx.globalCompositeOperation = 'source-over';
-          drawCtx.strokeStyle = canvasTool === 'penBlue' ? '#2563EB' : '#C97B59';
-          drawCtx.lineWidth = 4;
+          drawCtx.strokeStyle = penColor;
+          drawCtx.fillStyle = `${penColor}18`;
+          drawCtx.lineWidth = penWidth;
+          baseDrawSnapshot = drawCtx.getImageData(0, 0, dCanvas.width, dCanvas.height);
         }
-        drawCtx.lineTo(x, y);
-        drawCtx.stroke();
       });
 
-      window.addEventListener('pointerup', () => { isDrawing = false; });
+      dCanvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing) return;
+        const pt = getDrawPoint(e, dCanvas);
+        if (canvasTool === 'eraser' || canvasTool === 'pen') {
+          drawCtx.lineTo(pt.x, pt.y);
+          drawCtx.stroke();
+        } else if (baseDrawSnapshot) {
+          drawCtx.putImageData(baseDrawSnapshot, 0, 0);
+          drawCtx.beginPath();
+          if (canvasTool === 'line') {
+            drawCtx.moveTo(shapeStart.x, shapeStart.y);
+            drawCtx.lineTo(pt.x, pt.y);
+            drawCtx.stroke();
+          } else if (canvasTool === 'circle') {
+            const r = Math.hypot(pt.x - shapeStart.x, pt.y - shapeStart.y);
+            drawCtx.arc(shapeStart.x, shapeStart.y, r, 0, Math.PI * 2);
+            drawCtx.fill();
+            drawCtx.stroke();
+          } else if (canvasTool === 'ellipse') {
+            const rx = Math.abs(pt.x - shapeStart.x) || 1;
+            const ry = Math.abs(pt.y - shapeStart.y) || 1;
+            const cx = (shapeStart.x + pt.x) / 2;
+            const cy = (shapeStart.y + pt.y) / 2;
+            drawCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            drawCtx.fill();
+            drawCtx.stroke();
+          }
+        }
+      });
     }
 
     function resizeDrawCanvas() {
       const board = document.getElementById('canvasBoard');
       const dCanvas = document.getElementById('drawCanvas');
       if (!board || !dCanvas) return;
-      dCanvas.width = board.clientWidth || 600;
-      dCanvas.height = board.clientHeight || 460;
+      const w = board.clientWidth || 600;
+      const h = board.clientHeight || 460;
+      if (dCanvas.width === w && dCanvas.height === h) return;
+      const prev = document.createElement('canvas');
+      prev.width = dCanvas.width || w;
+      prev.height = dCanvas.height || h;
+      if (dCanvas.width && dCanvas.height) {
+        prev.getContext('2d').drawImage(dCanvas, 0, 0);
+      }
+      dCanvas.width = w;
+      dCanvas.height = h;
+      drawCtx = dCanvas.getContext('2d');
+      drawCtx.drawImage(prev, 0, 0);
+    }
+
+    function setPenColor(color) {
+      penColor = color;
+      document.querySelectorAll('.pen-color-btn').forEach(btn => {
+        const active = btn.dataset.color.toLowerCase() === color.toLowerCase();
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-offset-1', active);
+        btn.classList.toggle('ring-slateInk', active);
+      });
+    }
+
+    function setPenWidth(val) {
+      penWidth = Math.max(1, Math.min(24, Number(val) || 4));
+      const lbl = document.getElementById('penWidthLabel');
+      if (lbl) lbl.textContent = `${penWidth}px`;
     }
 
     function setCanvasTool(tool) {
       canvasTool = tool;
       const dCanvas = document.getElementById('drawCanvas');
       dCanvas.style.pointerEvents = tool === 'select' ? 'none' : 'auto';
-      ['select', 'penOrange', 'penBlue', 'eraser'].forEach(t => {
+      ['select', 'pen', 'line', 'circle', 'ellipse', 'eraser'].forEach(t => {
         const btn = document.getElementById(`tool${t[0].toUpperCase() + t.slice(1)}Btn`);
         if (btn) btn.className = `px-2.5 py-1.5 rounded-lg border transition ${tool === t ? 'bg-slateInk text-white border-slateInk' : 'bg-white border-clay hover:bg-warm'}`;
       });
@@ -1494,8 +1626,22 @@
     function getSelected() { return canvasItems.find(i => i.uid === selectedCanvasId); }
     function setOrientationSelected(dir) { const it = getSelected(); if (it) { it.rotation = dir === 'vertical' ? 90 : 0; renderCanvasItems(); } }
     function rotateSelected() { const it = getSelected(); if (it) { it.rotation = (it.rotation + 45) % 360; renderCanvasItems(); } }
-    function flipSelected() { const it = getSelected(); if (it) { it.flipX *= -1; renderCanvasItems(); } }
-    function scaleSelected(delta) { const it = getSelected(); if (it) { it.scale = Math.max(0.5, Math.min(2.2, it.scale + delta)); renderCanvasItems(); } }
+    function flipSelected() { const it = getSelected(); if (it) { it.flipX = (it.flipX ?? 1) * -1; renderCanvasItems(); } }
+    function scaleSelected(delta) {
+      const it = getSelected();
+      if (it) {
+        it.scaleX = Math.max(0.35, Math.min(3.5, Number(((it.scaleX ?? 1) + delta).toFixed(2))));
+        it.scaleY = Math.max(0.35, Math.min(3.5, Number(((it.scaleY ?? 1) + delta).toFixed(2))));
+        renderCanvasItems();
+      }
+    }
+    function scaleAxisSelected(axis, delta) {
+      const it = getSelected();
+      if (!it) return;
+      if (axis === 'x') it.scaleX = Math.max(0.35, Math.min(3.5, Number(((it.scaleX ?? 1) + delta).toFixed(2))));
+      if (axis === 'y') it.scaleY = Math.max(0.35, Math.min(3.5, Number(((it.scaleY ?? 1) + delta).toFixed(2))));
+      renderCanvasItems();
+    }
     function setLevelSelected(lvl) { const it = getSelected(); if (it) { it.level = lvl; renderCanvasItems(); } }
     function layerSelected(dir) { const it = getSelected(); if (it) { it.z += dir === 'up' ? 1 : -1; renderCanvasItems(); } }
     function duplicateSelected() {
@@ -1641,9 +1787,9 @@
       addSubcategory, renameSubcategory, deleteSubcategory,
       openCustomItemModal, closeCustomItemModal, switchCustomItemTab,
       handleCustomItemPhoto, saveCustomItem, renamePaletteItem, deletePaletteItem,
-      addItemToCanvas, onItemPointerDown, onRotateHandleDown, setOrientationSelected, rotateSelected, flipSelected,
-      scaleSelected, setLevelSelected, layerSelected, duplicateSelected, deleteSelected,
-      setCanvasTool, clearDrawing, clearCanvasAll, downloadCanvasPNG, saveCanvasAsActivity,
+      addItemToCanvas, onItemPointerDown, onRotateHandleDown, onResizeHandleDown, setOrientationSelected, rotateSelected, flipSelected,
+      scaleSelected, scaleAxisSelected, setLevelSelected, layerSelected, duplicateSelected, deleteSelected,
+      setCanvasTool, setPenColor, setPenWidth, clearDrawing, clearCanvasAll, downloadCanvasPNG, saveCanvasAsActivity,
       openSyncModal, closeSyncModal, exportData, importData, resetDemoData,
       get tempPhotos() { return tempPhotos; },
       get tempVariants() { return tempVariants; }
