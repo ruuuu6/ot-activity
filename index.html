@@ -5,1042 +5,676 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>治療室教具地圖 ＆ 感統擺放器</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'] },
           colors: {
-            cream: '#FAF7F2',
-            warm: '#F2ECE1',
-            clay: '#E5DCCB',
-            sage: '#6B8F71',
-            terra: '#C97B59',
-            slateInk: '#2F3640'
+            cream: '#FAF6F0',
+            warm: '#F2EAE0',
+            clay: '#D9C8B8',
+            terra: '#C97B53',
+            sage: '#6B8E78',
+            ink: '#3A322C'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif']
           }
         }
       }
     };
   </script>
   <style>
-    body { background-color: #FAF7F2; color: #2F3640; }
+    body { background-color: #FAF6F0; color: #3A322C; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .canvas-grid {
+      background-image: radial-gradient(#D9C8B8 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans">
+<body class="min-h-screen font-sans antialiased">
 
   <!-- 無痕／儲存受限提示橫幅 -->
-  <div id="incognitoBanner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 px-4 py-2.5 text-xs sm:text-sm">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <strong>⚠️ 偵測到無痕／私密瀏覽模式或儲存空間受限：</strong>
-        建議點擊右側「雲端同步」確認連線狀態，或使用 JSON 備份匯出保存。
-      </div>
-      <button type="button" onclick="openSyncModal()" class="px-3 py-1 rounded-lg bg-amber-900 text-white font-semibold hover:bg-amber-800 transition">
-        開啟同步與備份
-      </button>
-    </div>
+  <div id="storageBanner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900 px-4 py-2 text-xs text-center">
+    ⚠️ 偵測到目前可能處於無痕／私密模式或本機儲存受限，建議編輯後定期按右上角「<strong>備份 / 還原</strong>」匯出 JSON 檔保存！
   </div>
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-clay">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur border-b border-clay/60">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-2xl bg-sage/15 text-sage flex items-center justify-center text-lg font-bold">🧩</div>
+        <div class="w-9 h-9 rounded-xl bg-terra text-white flex items-center justify-center text-lg shadow-sm">🧩</div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slateInk leading-tight">治療室教具地圖 ＆ 感統擺放器</h1>
-          <p class="text-[11px] text-stone-500">跨裝置即時自動儲存 · 多張步驟照片 · 2D/3D 感統畫布</p>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">治療室教具地圖 ＆ 感統擺放器</h1>
+          <p class="text-[11px] text-stone-500">本機即時自動儲存 · 支援多圖、延伸玩法與 2D 感統畫布</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="relative">
-          <input id="searchInput" type="text" oninput="renderContent()" placeholder="搜尋玩具、桌遊、標籤..."
-            class="pl-8 pr-7 py-1.5 w-44 sm:w-56 rounded-xl bg-warm border border-clay text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sage/50" />
-          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400">🔍</span>
-          <button type="button" onclick="clearSearch()" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-700">✕</button>
-        </div>
-
-        <button type="button" onclick="openActivityModal()"
-          class="px-3 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold hover:bg-sage/90 transition shadow-sm whitespace-nowrap">
-          ＋ 新增活動
-        </button>
-
-        <button id="saveStatusBtn" type="button" onclick="openSyncModal()"
-          class="px-3 py-2 rounded-xl bg-warm border border-clay text-slateInk text-xs sm:text-sm font-semibold hover:bg-clay/50 transition whitespace-nowrap">
-          🔄 連線雲端中...
-        </button>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <span id="saveStatusBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium">💾 本機自動儲存中</span>
+        <button type="button" onclick="openBackupModal()" class="px-2.5 py-1.5 rounded-xl bg-white border border-clay text-xs font-medium hover:bg-warm transition">📦 備份/還原</button>
+        <button type="button" onclick="openCategoryModal()" class="px-2.5 py-1.5 rounded-xl bg-white border border-clay text-xs font-medium hover:bg-warm transition">⚙️ 管理領域與細項</button>
+        <button type="button" onclick="openActivityModal()" class="px-3 py-1.5 rounded-xl bg-terra text-white text-xs font-semibold shadow-sm hover:opacity-90 transition">＋ 新增活動</button>
       </div>
     </div>
 
-    <!-- 五大主題分頁 -->
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 pb-2.5 overflow-x-auto no-scrollbar">
-      <div id="domainTabs" class="flex items-center gap-2 min-w-max"></div>
-    </div>
+    <!-- 主領域頁籤 -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="domainTabs"></div>
   </header>
 
-  <!-- 子分類膠囊與顯示控制列 -->
-  <section class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-2 flex-wrap">
-      <div id="subcatPills" class="flex items-center gap-1.5 flex-wrap"></div>
-      <button type="button" onclick="openCategoryModal()"
-        class="px-2.5 py-1 rounded-full bg-white border border-dashed border-stone-400 text-stone-600 text-xs font-medium hover:bg-warm transition">
-        ⚙️ 管理細項
-      </button>
-    </div>
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-5">
 
-    <div class="flex items-center gap-2 flex-wrap">
-      <div id="activeTagBar" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-terra/15 text-terra text-xs font-semibold">
-        <span id="activeTagLabel"></span>
-        <button type="button" onclick="clearTagFilter()" class="hover:text-rose-700">✕</button>
-      </div>
-
-      <!-- 感覺統合雙模式切換 -->
-      <div id="sensoryModeToggle" class="hidden flex items-center bg-warm p-1 rounded-xl border border-clay text-xs font-semibold">
-        <button id="modeGalleryBtn" type="button" onclick="setSensoryMode('gallery')" class="px-2.5 py-1 rounded-lg transition">圖鑑</button>
-        <button id="modeCanvasBtn" type="button" onclick="setSensoryMode('canvas')" class="px-2.5 py-1 rounded-lg transition">🎨 擺放畫布</button>
-      </div>
-
-      <!-- 顯示方式 -->
-      <div class="flex items-center bg-warm p-1 rounded-xl border border-clay text-xs font-semibold">
-        <button id="viewCardsBtn" type="button" onclick="setViewMode('cards')" class="px-2 py-1 rounded-lg transition" title="卡片">卡片</button>
-        <button id="viewListBtn" type="button" onclick="setViewMode('list')" class="px-2 py-1 rounded-lg transition" title="清單">清單</button>
-        <button id="viewThumbsBtn" type="button" onclick="setViewMode('thumbs')" class="px-2 py-1 rounded-lg transition" title="縮圖">縮圖</button>
-      </div>
-
-      <!-- 圖示縮圖大小 -->
-      <div class="flex items-center bg-warm p-1 rounded-xl border border-clay text-xs font-semibold">
-        <button id="sizeSmBtn" type="button" onclick="setIconSize('sm')" class="px-2 py-1 rounded-lg transition">S</button>
-        <button id="sizeMdBtn" type="button" onclick="setIconSize('md')" class="px-2 py-1 rounded-lg transition">M</button>
-        <button id="sizeLgBtn" type="button" onclick="setIconSize('lg')" class="px-2 py-1 rounded-lg transition">L</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 主內容區 -->
-  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 pb-12 flex-1">
-    <!-- 活動圖鑑區 -->
-    <div id="gallerySection" class="pt-2">
-      <div id="activityContainer"></div>
-    </div>
-
-    <!-- 感統 2D/3D 擺放畫布區 -->
-    <div id="sensoryCanvasSection" class="hidden pt-2 grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <!-- 左側器材庫 -->
-      <aside class="lg:col-span-3 bg-white rounded-3xl border border-clay p-3.5 shadow-sm flex flex-col max-h-[75vh]">
-        <div class="flex items-center justify-between mb-2.5">
-          <h2 class="text-sm font-bold text-slateInk">器材庫（點擊新增）</h2>
-          <button type="button" onclick="openCustomItemModal()" class="px-2.5 py-1 rounded-lg bg-sage/15 text-sage text-xs font-bold hover:bg-sage/25 transition">
-            ＋ 自訂器材
-          </button>
-        </div>
-        <div id="paletteGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1"></div>
-      </aside>
-
-      <!-- 右側畫布與工具列 -->
-      <div class="lg:col-span-9 flex flex-col gap-3">
-        <!-- 工具列 -->
-        <div class="bg-white rounded-2xl border border-clay p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="toolSelectBtn" type="button" onclick="setCanvasTool('select')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🖱️ 選取拖曳</button>
-            <button id="toolPenBtn" type="button" onclick="setCanvasTool('pen')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">✏️ 畫筆</button>
-            <button id="toolLineBtn" type="button" onclick="setCanvasTool('line')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">📏 直線/斜線</button>
-            <button id="toolCircleBtn" type="button" onclick="setCanvasTool('circle')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⭕ 圓形</button>
-            <button id="toolEllipseBtn" type="button" onclick="setCanvasTool('ellipse')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">⬭ 橢圓形</button>
-            <button id="toolEraserBtn" type="button" onclick="setCanvasTool('eraser')" class="px-2.5 py-1.5 rounded-lg border border-clay transition">🧽 橡皮擦</button>
-            <button type="button" onclick="addTextNoteToCanvas()" class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100 transition" title="新增可拖曳的玩法備註文字">📝 文字備註</button>
-            <button type="button" onclick="undoDrawing()" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition" title="清除上一步（含元素與筆跡）">↩ 復原</button>
-            <button type="button" onclick="clearDrawing()" class="px-2.5 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">清筆跡</button>
+    <!-- 篩選與顯示控制列 -->
+    <section id="filterBar" class="bg-white/90 rounded-2xl border border-clay/60 p-3 shadow-sm flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="subcatChips"></div>
+        <div class="flex items-center gap-2 ml-auto">
+          <div class="flex items-center bg-warm/70 rounded-xl p-0.5 text-xs">
+            <button type="button" onclick="setViewMode('card')" id="viewCardBtn" class="px-2.5 py-1 rounded-lg transition">卡片</button>
+            <button type="button" onclick="setViewMode('list')" id="viewListBtn" class="px-2.5 py-1 rounded-lg transition">清單</button>
+            <button type="button" onclick="setViewMode('thumb')" id="viewThumbBtn" class="px-2.5 py-1 rounded-lg transition">縮圖</button>
           </div>
-          <div class="flex items-center gap-2 flex-wrap bg-cream px-2.5 py-1 rounded-xl border border-clay/70">
-            <span class="text-[11px] text-stone-500">顏色：</span>
-            <button type="button" onclick="setPenColor('#C97B59')" data-color="#C97B59" class="pen-color-btn w-5 h-5 rounded-full bg-[#C97B59] ring-2 ring-offset-1 ring-slateInk" title="陶土橘"></button>
-            <button type="button" onclick="setPenColor('#2563EB')" data-color="#2563EB" class="pen-color-btn w-5 h-5 rounded-full bg-[#2563EB]" title="寶藍色"></button>
-            <button type="button" onclick="setPenColor('#16A34A')" data-color="#16A34A" class="pen-color-btn w-5 h-5 rounded-full bg-[#16A34A]" title="草綠色"></button>
-            <button type="button" onclick="setPenColor('#DC2626')" data-color="#DC2626" class="pen-color-btn w-5 h-5 rounded-full bg-[#DC2626]" title="警示紅"></button>
-            <button type="button" onclick="setPenColor('#2F3640')" data-color="#2F3640" class="pen-color-btn w-5 h-5 rounded-full bg-[#2F3640]" title="墨黑色"></button>
-            <span class="text-[11px] text-stone-500 ml-1">粗細：</span>
-            <input id="penWidthInput" type="range" min="2" max="16" value="4" oninput="setPenWidth(this.value)" class="w-20 accent-sage cursor-pointer" />
-            <span id="penWidthLabel" class="text-[11px] font-bold w-6 text-center">4px</span>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <label class="flex items-center gap-1 px-2 py-1 rounded-lg bg-warm hover:bg-clay/60 transition cursor-pointer" title="修改選取的滾筒或器材顏色">
-              <span>🎨 改色</span>
-              <input id="itemRecolorInput" type="color" value="#DC2626" onchange="recolorSelectedItem(this.value)" class="w-5 h-5 rounded border-0 bg-transparent cursor-pointer" />
-            </label>
-            <button type="button" onclick="setOrientationSelected('horizontal')" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="水平擺放">↔ 水平</button>
-            <button type="button" onclick="setOrientationSelected('vertical')" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="垂直擺放">↕ 垂直</button>
-            <button type="button" onclick="flipSelected()" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">⇄ 翻轉</button>
-            <button type="button" onclick="scaleAxisSelected('x', -0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="縮短寬度">寬-</button>
-            <button type="button" onclick="scaleAxisSelected('x', 0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="拉長寬度">寬+</button>
-            <button type="button" onclick="scaleAxisSelected('y', -0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="縮短高度">高-</button>
-            <button type="button" onclick="scaleAxisSelected('y', 0.15)" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition" title="拉長高度">高+</button>
-            <button type="button" onclick="layerSelected('up')" class="px-2 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 transition">上層</button>
-            <button type="button" onclick="layerSelected('down')" class="px-2 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 transition">下層</button>
-            <button type="button" onclick="duplicateSelected()" class="px-2 py-1.5 rounded-lg bg-warm hover:bg-clay/60 transition">複製</button>
-            <button type="button" onclick="deleteSelected()" class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition">刪除</button>
-          </div>
-        </div>
-
-        <!-- 畫布本體 -->
-        <div id="canvasBoard" class="relative w-full h-[460px] sm:h-[520px] bg-white rounded-3xl border-2 border-clay shadow-inner overflow-hidden touch-none select-none"
-          style="background-image: radial-gradient(#d8ceb8 1px, transparent 1px); background-size: 22px 22px;">
-          <div id="canvasItemsLayer" class="absolute inset-0"></div>
-          <canvas id="drawCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-[999]"></canvas>
-        </div>
-
-        <!-- 畫布底部動作 -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onclick="clearCanvasAll()" class="px-3.5 py-2 rounded-xl bg-warm border border-clay text-xs font-semibold hover:bg-clay/60 transition">
-            清空畫布
-          </button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="downloadCanvasPNG()" class="px-3.5 py-2 rounded-xl bg-warm border border-clay text-xs font-semibold hover:bg-clay/60 transition">
-              ⬇️ 下載 PNG
-            </button>
-            <button type="button" onclick="saveCanvasAsActivity()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-bold hover:bg-sage/90 transition">
-              💾 儲存為感統活動卡片
-            </button>
+          <div class="flex items-center bg-warm/70 rounded-xl p-0.5 text-xs">
+            <button type="button" onclick="setThumbSize('S')" id="sizeSBtn" class="px-2 py-1 rounded-lg transition">S</button>
+            <button type="button" onclick="setThumbSize('M')" id="sizeMBtn" class="px-2 py-1 rounded-lg transition">M</button>
+            <button type="button" onclick="setThumbSize('L')" id="sizeLBtn" class="px-2 py-1 rounded-lg transition">L</button>
           </div>
         </div>
       </div>
-    </div>
+      <div class="flex items-center gap-2">
+        <input id="searchInput" type="text" oninput="renderActivities()" placeholder="🔍 搜尋活動名稱、桌遊、目標、標籤或延伸玩法..." class="w-full px-3 py-2 rounded-xl bg-cream border border-clay/70 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terra/40" />
+        <span id="activityCount" class="text-xs text-stone-500 whitespace-nowrap"></span>
+      </div>
+    </section>
+
+    <!-- 感統擺放畫布區塊 -->
+    <section id="sensoryCanvasSection" class="bg-white rounded-2xl border border-clay/70 shadow-sm overflow-hidden">
+      <div class="p-3 sm:p-4 border-b border-clay/50 bg-warm/40 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">🧘 感統器材擺放畫布</h2>
+          <p class="text-[11px] text-stone-500">各領域皆可隨時使用；點選下方圖示加入畫布，拖曳上方綠點可 360° 旋轉、右下橘點可自由縮放長寬</p>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="saveCanvasAsActivity()" class="px-3 py-1.5 rounded-xl bg-sage text-white text-xs font-semibold hover:opacity-90">💾 儲存為感統活動卡片</button>
+          <button type="button" onclick="downloadCanvasPNG()" class="px-3 py-1.5 rounded-xl bg-white border border-clay text-xs font-medium hover:bg-warm">⬇️ 下載 PNG</button>
+          <button type="button" onclick="clearCanvasAll()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium hover:bg-rose-100">🗑️ 清空</button>
+          <button type="button" id="toggleCanvasCollapseBtn" onclick="toggleSensoryCanvasCollapse()" class="px-2.5 py-1.5 rounded-xl bg-white border border-clay text-xs font-medium hover:bg-warm">收合畫布</button>
+        </div>
+      </div>
+
+      <div id="sensoryCanvasBody">
+      <!-- 畫布工具列 -->
+      <div class="px-3 py-2 border-b border-clay/40 bg-cream/60 flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1 flex-wrap">
+          <button id="toolSelectBtn" type="button" onclick="setCanvasTool('select')" class="px-2.5 py-1.5 rounded-lg border border-clay bg-terra text-white transition">🖱️ 選取拖曳</button>
+          <button id="multiSelectToggleBtn" type="button" onclick="toggleMultiSelectMode()" class="px-2.5 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm transition" title="開啟後可同時選取多個器材一起移動">☑️ 多選</button>
+          <button id="toolPenBtn" type="button" onclick="setCanvasTool('pen')" class="px-2.5 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm transition">✏️ 畫筆</button>
+          <button id="toolLineBtn" type="button" onclick="setCanvasTool('line')" class="px-2.5 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm transition">／ 直線</button>
+          <button id="toolCircleBtn" type="button" onclick="setCanvasTool('circle')" class="px-2.5 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm transition">◯ 圓形</button>
+          <button id="toolEllipseBtn" type="button" onclick="setCanvasTool('ellipse')" class="px-2.5 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm transition">⬭ 橢圓</button>
+          <button id="toolEraserBtn" type="button" onclick="setCanvasTool('eraser')" class="px-2.5 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm transition">🧽 橡皮擦</button>
+        </div>
+
+        <div class="h-5 w-px bg-clay/70 hidden sm:block"></div>
+
+        <!-- 畫筆顏色與粗細 -->
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] text-stone-500">筆色</span>
+          <button type="button" onclick="setBrushColor('#3A322C')" class="w-5 h-5 rounded-full bg-[#3A322C] border-2 border-white shadow ring-1 ring-clay"></button>
+          <button type="button" onclick="setBrushColor('#C97B53')" class="w-5 h-5 rounded-full bg-[#C97B53] border-2 border-white shadow ring-1 ring-clay"></button>
+          <button type="button" onclick="setBrushColor('#2563EB')" class="w-5 h-5 rounded-full bg-[#2563EB] border-2 border-white shadow ring-1 ring-clay"></button>
+          <button type="button" onclick="setBrushColor('#16A34A')" class="w-5 h-5 rounded-full bg-[#16A34A] border-2 border-white shadow ring-1 ring-clay"></button>
+          <button type="button" onclick="setBrushColor('#DC2626')" class="w-5 h-5 rounded-full bg-[#DC2626] border-2 border-white shadow ring-1 ring-clay"></button>
+          <input id="brushSizeInput" type="range" min="2" max="14" value="4" class="w-16 accent-terra" title="筆刷粗細" />
+        </div>
+
+        <div class="h-5 w-px bg-clay/70 hidden sm:block"></div>
+
+        <!-- 物件操作 -->
+        <div class="flex items-center gap-1 flex-wrap">
+          <button type="button" onclick="addTextNoteToCanvas()" class="px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100">📝 文字備註</button>
+          <button type="button" onclick="setOrientationSelected('horizontal')" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">↔ 水平</button>
+          <button type="button" onclick="setOrientationSelected('vertical')" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">↕ 垂直</button>
+          <button type="button" onclick="bringLayerSelected(1)" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">上層</button>
+          <button type="button" onclick="bringLayerSelected(-1)" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">下層</button>
+          <button type="button" onclick="flipSelected()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">⇄ 翻轉</button>
+          <button type="button" onclick="undoCanvasAction()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="回復上一步">↩ 上一步</button>
+          <button type="button" onclick="redoCanvasAction()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="恢復下一步">↪ 下一步</button>
+          <button type="button" onclick="deleteSelected()" class="px-2 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100">刪除選取</button>
+        </div>
+
+        <div class="flex items-center gap-1 ml-auto">
+          <span class="text-[11px] text-stone-500">🎨 改色</span>
+          <button type="button" onclick="recolorSelectedItem('#C97B53')" class="w-4 h-4 rounded-full bg-[#C97B53] border border-white shadow"></button>
+          <button type="button" onclick="recolorSelectedItem('#6B8E78')" class="w-4 h-4 rounded-full bg-[#6B8E78] border border-white shadow"></button>
+          <button type="button" onclick="recolorSelectedItem('#3B82F6')" class="w-4 h-4 rounded-full bg-[#3B82F6] border border-white shadow"></button>
+          <button type="button" onclick="recolorSelectedItem('#EF4444')" class="w-4 h-4 rounded-full bg-[#EF4444] border border-white shadow"></button>
+          <button type="button" onclick="recolorSelectedItem('#92400E')" class="w-4 h-4 rounded-full bg-[#92400E] border border-white shadow"></button>
+          <button type="button" onclick="recolorSelectedItem('#EAB308')" class="w-4 h-4 rounded-full bg-[#EAB308] border border-white shadow"></button>
+        </div>
+      </div>
+
+      <!-- 畫布本體 -->
+      <div id="canvasBoard" class="relative w-full h-[380px] sm:h-[460px] canvas-grid bg-[#FCF9F4] overflow-hidden select-none touch-none">
+        <div id="canvasItemsLayer" class="absolute inset-0 z-10"></div>
+        <canvas id="drawCanvas" class="absolute inset-0 w-full h-full z-[999] pointer-events-none"></canvas>
+      </div>
+
+      <!-- 器材圖庫 -->
+      <div class="p-3 bg-warm/30 border-t border-clay/50">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-stone-600">器材與人物姿勢圖庫（點擊加入畫布，滑鼠移上可改名或刪除）</span>
+          <button type="button" onclick="openCustomItemModal()" class="px-2.5 py-1 rounded-lg bg-white border border-clay text-[11px] font-medium hover:bg-warm">＋ 新增自訂器材</button>
+        </div>
+        <div id="paletteGrid" class="flex flex-wrap gap-2"></div>
+      </div>
+      </div>
+    </section>
+
+    <!-- 活動清單網格 -->
+    <section id="activitiesContainer" class="grid gap-4"></section>
   </main>
 
-  <!-- ==================== 活動詳情 Modal ==================== -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-clay shadow-2xl p-5 space-y-4">
-      <div class="flex items-start justify-between gap-3 border-b border-clay/70 pb-3">
-        <div class="space-y-1.5">
-          <div id="detailBadges" class="flex flex-wrap items-center gap-1.5"></div>
-          <h2 id="detailTitle" class="text-lg sm:text-xl font-bold text-slateInk"></h2>
-        </div>
-        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-warm hover:bg-clay flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+  <!-- 新增/編輯活動彈窗 -->
+  <div id="activityModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-cream w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-xl border border-clay flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-clay/60 bg-white flex items-center justify-between">
+        <h3 id="activityModalTitle" class="font-bold text-sm sm:text-base">新增活動</h3>
+        <button type="button" onclick="closeActivityModal()" class="w-8 h-8 rounded-full hover:bg-warm text-stone-500">✕</button>
       </div>
-      <div id="detailBody" class="space-y-3 text-sm"></div>
-      <div class="pt-3 border-t border-clay/70 flex items-center justify-between gap-2">
-        <button id="detailDeleteBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold hover:bg-rose-200 transition">刪除</button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-warm text-xs sm:text-sm font-semibold hover:bg-clay/60 transition">關閉</button>
-          <button id="detailEditBtn" type="button" class="px-4 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-bold hover:bg-sage/90 transition">✎ 編輯活動</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 管理領域與細項 Modal ==================== -->
-  <div id="categoryModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full border border-clay shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-clay/70 pb-3">
-        <h2 class="text-base font-bold text-slateInk">⚙️ 管理主要領域與細項</h2>
-        <button type="button" onclick="closeCategoryModal()" class="w-8 h-8 rounded-full bg-warm hover:bg-clay flex items-center justify-center text-sm font-bold">✕</button>
-      </div>
-      <div class="flex bg-warm p-1 rounded-xl border border-clay text-xs font-semibold">
-        <button id="catTabSub" type="button" onclick="switchCatManagerTab('sub')" class="flex-1 py-1.5 rounded-lg transition bg-white shadow-sm">分類細項</button>
-        <button id="catTabDomain" type="button" onclick="switchCatManagerTab('domain')" class="flex-1 py-1.5 rounded-lg transition text-stone-500">主要領域</button>
-      </div>
-      <div id="catSubPane" class="space-y-3">
-        <div>
-          <select id="catManagerDomain" onchange="renderCategoryManagerList()"
-            class="w-full px-3 py-2 rounded-xl bg-cream border border-clay text-sm font-semibold"></select>
-        </div>
-        <div id="catManagerList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-        <div class="flex gap-2">
-          <input id="newSubcatInput" type="text" placeholder="輸入新細項名稱..."
-            class="flex-1 px-3 py-2 rounded-xl bg-cream border border-clay text-sm" />
-          <button type="button" onclick="addSubcategory()" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage/90 transition">新增</button>
-        </div>
-      </div>
-      <div id="catDomainPane" class="hidden space-y-3">
-        <div id="domainManagerList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-        <div class="flex gap-2">
-          <input id="newDomainIconInput" type="text" placeholder="圖示" value="📌"
-            class="w-14 px-2 py-2 rounded-xl bg-cream border border-clay text-sm text-center" />
-          <input id="newDomainNameInput" type="text" placeholder="輸入新主要領域名稱..."
-            class="flex-1 px-3 py-2 rounded-xl bg-cream border border-clay text-sm" />
-          <button type="button" onclick="addDomain()" class="px-4 py-2 rounded-xl bg-terra text-white text-sm font-semibold hover:bg-terra/90 transition">新增</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 新增／編輯活動 Modal ==================== -->
-  <div id="activityModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto border border-clay shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-clay/70 pb-3">
-        <h2 id="activityModalTitle" class="text-base sm:text-lg font-bold text-slateInk">新增活動／教具</h2>
-        <button type="button" onclick="closeActivityModal()" class="w-8 h-8 rounded-full bg-warm hover:bg-clay flex items-center justify-center text-sm font-bold">✕</button>
-      </div>
-
-      <form id="activityForm" onsubmit="saveActivity(event)" class="space-y-4 text-xs sm:text-sm">
+      <div class="p-4 overflow-y-auto space-y-4 text-xs sm:text-sm">
         <input type="hidden" id="actId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block">
+            <span class="text-xs font-semibold text-stone-600">活動 / 桌遊 / 教具名稱 *</span>
+            <input id="actTitle" type="text" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-clay" placeholder="例如：動物派對桌遊 / 雪花片" />
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="text-xs font-semibold text-stone-600">主要領域</span>
+              <select id="actDomain" onchange="populateSubcatSelect()" class="mt-1 w-full px-2 py-2 rounded-xl bg-white border border-clay"></select>
+            </label>
+            <label class="block">
+              <span class="text-xs font-semibold text-stone-600">分類細項</span>
+              <select id="actSubcat" class="mt-1 w-full px-2 py-2 rounded-xl bg-white border border-clay"></select>
+            </label>
+          </div>
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">活動／教具名稱 *</label>
-            <input id="actTitle" required type="text" placeholder="例如：雪花片＋配對牌卡"
-              class="w-full px-3 py-2 rounded-xl bg-cream border border-clay focus:outline-none focus:ring-2 focus:ring-sage/50" />
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">適合年齡</label>
-            <input id="actAge" type="text" placeholder="例如：3-5歲"
-              class="w-full px-3 py-2 rounded-xl bg-cream border border-clay focus:outline-none focus:ring-2 focus:ring-sage/50" />
-          </div>
+          <label class="block">
+            <span class="text-xs font-semibold text-stone-600">建議年齡</span>
+            <input id="actAge" type="text" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-clay" placeholder="例如：3-6歲" />
+          </label>
+          <label class="block">
+            <span class="text-xs font-semibold text-stone-600">標籤（逗號分隔）</span>
+            <input id="actTags" type="text" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-clay" placeholder="例如：視知覺, 輪流等待, 桌遊" />
+          </label>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">主題領域</label>
-            <select id="actDomain" onchange="populateSubcatSelect(this.value)"
-              class="w-full px-3 py-2 rounded-xl bg-cream border border-clay focus:outline-none focus:ring-2 focus:ring-sage/50"></select>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">分類細項</label>
-            <select id="actSubcat"
-              class="w-full px-3 py-2 rounded-xl bg-cream border border-clay focus:outline-none focus:ring-2 focus:ring-sage/50"></select>
-          </div>
-        </div>
+        <label class="block">
+          <span class="text-xs font-semibold text-stone-600">治療目標 / 活動重點</span>
+          <textarea id="actGoal" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-clay" placeholder="簡述訓練目標與觀察重點..."></textarea>
+        </label>
 
-        <div>
-          <label class="block font-semibold mb-1">核心訓練目標</label>
-          <textarea id="actGoal" rows="2" placeholder="例如：手眼協調、顏色與形狀視覺區辨、指令理解"
-            class="w-full px-3 py-2 rounded-xl bg-cream border border-clay focus:outline-none focus:ring-2 focus:ring-sage/50"></textarea>
-        </div>
-
-        <div>
-          <label class="block font-semibold mb-1">教具標籤（用逗號分隔）</label>
-          <input id="actTags" type="text" placeholder="例如：雪花片, 牌卡, 桌遊"
-            class="w-full px-3 py-2 rounded-xl bg-cream border border-clay focus:outline-none focus:ring-2 focus:ring-sage/50" />
-        </div>
-
-        <!-- 主活動多張照片（封面、內容物、步驟） -->
-        <div class="p-3 rounded-2xl bg-cream border border-clay space-y-2">
+        <!-- 主活動多張照片上傳與排序 -->
+        <div class="p-3 rounded-xl bg-warm/40 border border-clay/60 space-y-2">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-slateInk">📷 教具／桌遊照片（支援多張，自動壓縮）</label>
-            <label class="px-2.5 py-1 rounded-lg bg-sage text-white text-xs font-semibold cursor-pointer hover:bg-sage/90 transition">
+            <span class="text-xs font-bold">📷 活動照片（可多張、調整封面順序）</span>
+            <label class="px-2.5 py-1 rounded-lg bg-white border border-clay text-xs cursor-pointer hover:bg-warm">
               ＋ 上傳照片
               <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="hidden" />
             </label>
           </div>
-          <div id="photosEditorList" class="space-y-2"></div>
+          <div id="photosEditorList" class="space-y-1.5"></div>
         </div>
 
-        <!-- 延伸玩法／桌遊玩法 1, 2, 3+ -->
-        <div class="p-3 rounded-2xl bg-cream border border-clay space-y-2">
+        <!-- 延伸玩法 / 桌遊多玩法 -->
+        <div class="p-3 rounded-xl bg-warm/40 border border-clay/60 space-y-2">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-slateInk">🌿 延伸玩法／桌遊玩法（可各自放 Setting 照片）</label>
-            <button type="button" onclick="addVariantRow()" class="px-2.5 py-1 rounded-lg bg-terra text-white text-xs font-semibold hover:bg-terra/90 transition">
-              ＋ 新增玩法
-            </button>
+            <span class="text-xs font-bold">🌳 延伸玩法 / 桌遊玩法 1、2、3+（各別可附多張 Setting 照片）</span>
+            <button type="button" onclick="addVariantRow()" class="px-2.5 py-1 rounded-lg bg-sage text-white text-xs font-medium">＋ 新增玩法</button>
           </div>
-          <div id="variantsEditorList" class="space-y-2.5"></div>
+          <div id="variantsEditorList" class="space-y-2"></div>
         </div>
-
-        <div class="pt-2 border-t border-clay/70 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeActivityModal()" class="px-4 py-2 rounded-xl bg-warm font-semibold hover:bg-clay/60 transition">取消</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-sage text-white font-bold hover:bg-sage/90 transition">儲存活動</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== 管理細項 Modal ==================== -->
-  <div id="categoryModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full border border-clay shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-clay/70 pb-3">
-        <h2 class="text-base font-bold text-slateInk">⚙️ 管理分類細項</h2>
-        <button type="button" onclick="closeCategoryModal()" class="w-8 h-8 rounded-full bg-warm hover:bg-clay flex items-center justify-center text-sm font-bold">✕</button>
       </div>
-      <div>
-        <select id="catManagerDomain" onchange="renderCategoryManagerList()"
-          class="w-full px-3 py-2 rounded-xl bg-cream border border-clay text-sm font-semibold"></select>
-      </div>
-      <div id="catManagerList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
-      <div class="flex gap-2">
-        <input id="newSubcatInput" type="text" placeholder="輸入新細項名稱..."
-          class="flex-1 px-3 py-2 rounded-xl bg-cream border border-clay text-sm" />
-        <button type="button" onclick="addSubcategory()" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage/90 transition">新增</button>
+      <div class="px-4 py-3 border-t border-clay/60 bg-white flex justify-end gap-2">
+        <button type="button" onclick="closeActivityModal()" class="px-4 py-2 rounded-xl border border-clay text-xs font-medium hover:bg-warm">取消</button>
+        <button type="button" onclick="saveActivity()" class="px-5 py-2 rounded-xl bg-terra text-white text-xs font-semibold hover:opacity-90">儲存活動</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 自訂感統器材 Modal ==================== -->
-  <div id="customItemModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full border border-clay shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-clay/70 pb-3">
-        <h2 class="text-base font-bold text-slateInk">＋ 新增自訂器材</h2>
-        <button type="button" onclick="closeCustomItemModal()" class="w-8 h-8 rounded-full bg-warm hover:bg-clay flex items-center justify-center text-sm font-bold">✕</button>
-      </div>
-
-      <div class="flex bg-warm p-1 rounded-xl border border-clay text-xs font-semibold">
-        <button id="customTabPhoto" type="button" onclick="switchCustomItemTab('photo')" class="flex-1 py-1.5 rounded-lg transition">上傳照片</button>
-        <button id="customTabShape" type="button" onclick="switchCustomItemTab('shape')" class="flex-1 py-1.5 rounded-lg transition">圖形＋文字</button>
-      </div>
-
-      <div class="space-y-3 text-sm">
+  <!-- 活動詳情彈窗 -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-cream w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-xl border border-clay flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-clay/60 bg-white flex items-start justify-between gap-2">
         <div>
-          <label class="block text-xs font-semibold mb-1">器材名稱 *</label>
-          <input id="customItemName" type="text" placeholder="例如：紅色大球" class="w-full px-3 py-2 rounded-xl bg-cream border border-clay" />
+          <div id="detailBadges" class="flex flex-wrap gap-1 mb-1"></div>
+          <h3 id="detailTitle" class="font-bold text-base sm:text-lg"></h3>
         </div>
-
-        <div id="customPhotoPane" class="space-y-2">
-          <label class="block w-full py-6 rounded-2xl border-2 border-dashed border-clay bg-cream text-center text-xs text-stone-500 cursor-pointer hover:bg-warm transition">
-            點擊上傳器材照片
-            <input type="file" accept="image/*" onchange="handleCustomItemPhoto(event)" class="hidden" />
-          </label>
-          <div id="customPhotoPreview" class="flex justify-center"></div>
-        </div>
-
-        <div id="customShapePane" class="hidden space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <select id="customShapeType" class="px-3 py-2 rounded-xl bg-cream border border-clay text-xs">
-              <option value="circle">圓形</option>
-              <option value="rect">圓角矩形</option>
-              <option value="square">方形</option>
-              <option value="triangle">三角形</option>
-            </select>
-            <input id="customShapeColor" type="color" value="#6B8F71" class="w-full h-9 rounded-xl border border-clay cursor-pointer" />
-          </div>
-          <input id="customShapeLabel" type="text" placeholder="簡短文字標籤（如：球）" class="w-full px-3 py-2 rounded-xl bg-cream border border-clay text-xs" />
-        </div>
+        <button type="button" onclick="document.getElementById('detailModal').classList.add('hidden')" class="w-8 h-8 rounded-full hover:bg-warm text-stone-500">✕</button>
       </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-clay/70">
-        <button type="button" onclick="closeCustomItemModal()" class="px-4 py-2 rounded-xl bg-warm text-xs font-semibold">取消</button>
-        <button type="button" onclick="saveCustomItem()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-bold">加入器材庫</button>
+      <div id="detailBody" class="p-4 overflow-y-auto space-y-4 text-xs sm:text-sm"></div>
+      <div class="px-4 py-3 border-t border-clay/60 bg-white flex justify-between items-center">
+        <button id="detailDeleteBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">刪除活動</button>
+        <button id="detailEditBtn" type="button" class="px-4 py-1.5 rounded-xl bg-terra text-white text-xs font-semibold">編輯此活動</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 雲端同步與備份 Modal ==================== -->
-  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full border border-clay shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-clay/70 pb-3">
-        <h2 class="text-base sm:text-lg font-bold text-slateInk">☁️ 雲端自動儲存與 JSON 備份</h2>
-        <button type="button" onclick="closeSyncModal()" class="w-8 h-8 rounded-full bg-warm hover:bg-clay flex items-center justify-center text-sm font-bold">✕</button>
+  <!-- 管理領域與細項彈窗 -->
+  <div id="categoryModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-cream w-full max-w-lg max-h-[85vh] rounded-2xl shadow-xl border border-clay flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-clay/60 bg-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">⚙️ 管理主要領域與分類細項</h3>
+        <button type="button" onclick="closeCategoryModal()" class="w-8 h-8 rounded-full hover:bg-warm text-stone-500">✕</button>
       </div>
-
-      <div class="rounded-2xl p-3.5 bg-cream border border-clay text-xs text-stone-700 space-y-1.5">
-        <div class="font-bold text-slateInk">目前同步狀態</div>
-        <p id="syncModalStatusText">正在初始化雲端自動儲存...</p>
-        <p class="text-[11px] text-stone-500">已啟用跨裝置即時自動儲存：手機、電腦與無痕視窗只要開啟同一頁面並完成自動驗證，即可即時同步活動、分類細項、自訂器材與多張照片。</p>
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <div class="space-y-2">
+          <div class="font-bold text-stone-700">1. 主要領域（可新增 / 改名 / 刪除）</div>
+          <div id="domainManagerList" class="space-y-1.5"></div>
+          <div class="flex gap-2">
+            <input id="newDomainIcon" type="text" value="⭐" class="w-12 px-2 py-1.5 rounded-lg bg-white border border-clay text-center" />
+            <input id="newDomainName" type="text" placeholder="新領域名稱..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-clay" />
+            <button type="button" onclick="addDomain()" class="px-3 py-1.5 rounded-lg bg-sage text-white font-medium">新增</button>
+          </div>
+        </div>
+        <hr class="border-clay/60" />
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-stone-700">2. 分類細項</span>
+            <select id="catManagerDomain" onchange="renderCategoryManagerList()" class="px-2 py-1 rounded-lg bg-white border border-clay"></select>
+          </div>
+          <div id="categoryManagerList" class="space-y-1.5"></div>
+          <div class="flex gap-2">
+            <input id="newSubcatName" type="text" placeholder="新增細項名稱..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-clay" />
+            <button type="button" onclick="addSubcategory()" class="px-3 py-1.5 rounded-lg bg-terra text-white font-medium">新增</button>
+          </div>
+        </div>
       </div>
+    </div>
+  </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
-        <button type="button" onclick="exportData()" class="py-2.5 px-3 rounded-xl bg-sage text-white font-semibold hover:bg-sage/90 transition">
-          ⬇️ 匯出 JSON 備份
-        </button>
-        <label class="py-2.5 px-3 rounded-xl bg-warm hover:bg-clay/60 border border-clay text-slateInk font-semibold text-center cursor-pointer transition">
-          ⬆️ 匯入 JSON 還原
-          <input type="file" accept="application/json,.json" onchange="importData(event)" class="hidden" />
+  <!-- 新增/編輯自訂器材彈窗 -->
+  <div id="customItemModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-cream w-full max-w-sm rounded-2xl shadow-xl border border-clay overflow-hidden">
+      <div class="px-4 py-3 border-b border-clay/60 bg-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">新增自訂感統器材</h3>
+        <button type="button" onclick="document.getElementById('customItemModal').classList.add('hidden')" class="text-stone-500">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <input id="customItemName" type="text" placeholder="器材名稱（例如：波速球）" class="w-full px-3 py-2 rounded-xl bg-white border border-clay" />
+        <label class="block">
+          <span class="text-stone-600 font-medium">上傳器材圖片（選填）</span>
+          <input id="customItemFile" type="file" accept="image/*" class="mt-1 w-full text-xs" />
+        </label>
+        <button type="button" onclick="saveCustomItem()" class="w-full py-2 rounded-xl bg-terra text-white font-semibold">加入圖庫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 備份與還原彈窗 -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-cream w-full max-w-sm rounded-2xl shadow-xl border border-clay overflow-hidden">
+      <div class="px-4 py-3 border-b border-clay/60 bg-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">📦 資料備份與還原（JSON）</h3>
+        <button type="button" onclick="document.getElementById('backupModal').classList.add('hidden')" class="text-stone-500">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p class="text-stone-600 leading-relaxed">所有資料會自動儲存在瀏覽器本機。更換手機或電腦時，可先匯出 JSON 備份檔，再到另一台裝置匯入還原。</p>
+        <button type="button" onclick="exportBackupJSON()" class="w-full py-2.5 rounded-xl bg-sage text-white font-semibold">⬇️ 匯出備份檔 (.json)</button>
+        <label class="block w-full py-2.5 rounded-xl bg-white border border-clay text-center font-medium cursor-pointer hover:bg-warm">
+          ⬆️ 匯入還原備份檔
+          <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
         </label>
       </div>
-
-      <div class="pt-2 border-t border-clay/70 flex items-center justify-between">
-        <button type="button" onclick="resetDemoData()" class="text-xs text-rose-600 hover:underline font-semibold">重設為預設示範資料</button>
-        <button type="button" onclick="closeSyncModal()" class="px-4 py-2 rounded-xl bg-warm hover:bg-clay/60 text-xs sm:text-sm font-semibold">關閉</button>
-      </div>
     </div>
   </div>
 
-  <!-- Lightbox 放大檢視 Modal -->
-  <div id="lightboxModal" onclick="closeLightbox()" class="hidden fixed inset-0 z-[70] bg-black/85 flex flex-col items-center justify-center p-4">
-    <button type="button" onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 text-white text-lg font-bold hover:bg-white/30">✕</button>
-    <img id="lightboxImg" src="" alt="" class="max-w-full max-h-[82vh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
-    <p id="lightboxCaption" class="mt-3 text-white text-xs sm:text-sm text-center"></p>
+  <!-- Lightbox 燈箱 -->
+  <div id="lightboxModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-[100] bg-black/85 flex items-center justify-center p-4">
+    <img id="lightboxImg" src="" class="max-w-full max-h-[88vh] rounded-xl shadow-2xl object-contain" />
   </div>
 
-  <!-- Toast 提示訊息 -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-full bg-slateInk text-white text-xs font-semibold shadow-lg transition-all"></div>
+  <!-- Toast 提示 -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-ink text-white text-xs shadow-lg"></div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let unsubscribeCloud = null;
-    let cloudReady = false;
-    let isApplyingRemote = false;
-
-    const KEY_ACTIVITIES = 'ot_map_activities_stable_v1';
-    const KEY_CUSTOM_CATS = 'ot_map_customCats_stable_v1';
-    const KEY_CUSTOM_ITEMS = 'ot_map_customItems_stable_v1';
-    const KEY_UI_PREFS = 'ot_map_uiPrefs_stable_v1';
-    const KEY_DOMAINS = 'ot_map_domains_stable_v1';
-    const KEY_DELETED_BUILTINS = 'ot_map_deletedBuiltins_stable_v1';
-    const KEY_RENAMED_BUILTINS = 'ot_map_renamedBuiltins_stable_v1';
+  <script>
+    const STORAGE_KEY = 'therapy_toy_map_v3';
 
     const DEFAULT_DOMAINS = [
       { id: 'fine', name: '精細動作', icon: '✋' },
-      { id: 'cognition', name: '認知', icon: '🧠' },
+      { id: 'cognitive', name: '認知', icon: '🧠' },
       { id: 'gross', name: '粗大動作', icon: '🏃' },
-      { id: 'sensory', name: '感覺統合', icon: '⚖️' },
+      { id: 'sensory', name: '感覺統合', icon: '🧘' },
       { id: 'social', name: '情緒社交／團體', icon: '🤝' }
     ];
-    let DOMAINS = JSON.parse(JSON.stringify(DEFAULT_DOMAINS));
-    let deletedBuiltinIds = [];
-    let renamedBuiltins = {};
 
     const DEFAULT_CATEGORIES = {
-      fine: ['手眼協調', '指尖捏握', '剪貼折紙', '仿畫寫字', '串珠穿線'],
-      cognition: ['桌遊', '配對分類', '邏輯順序', '空間概念', '記憶力'],
-      gross: ['跳躍協調', '平衡穩定', '球類活動', '核心肌力', '障礙賽'],
-      sensory: ['觸覺探索', '前庭平衡', '本體覺', '動作計畫', '感覺調節'],
+      fine: ['抓握與操作', '剪貼塗鴉', '串珠夾取', '雙手協調'],
+      cognitive: ['桌遊', '配對分類', '視知覺', '建構積木'],
+      gross: ['跳躍協調', '平衡訓練', '球類活動', '核心肌力'],
+      sensory: ['前庭覺', '本體覺', '觸覺', '動作計畫'],
       social: ['2-3歲', '4-5歲', '6歲以上', '團體互動']
     };
 
     const BUILTIN_ITEMS = [
-      { id: 'tire', name: '輪胎', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="32" fill="#374151"/><circle cx="40" cy="40" r="16" fill="#FAF7F2"/><circle cx="40" cy="40" r="24" fill="none" stroke="#1F2937" stroke-width="3" stroke-dasharray="6 5"/></svg>` },
-      { id: 'balance_board', name: '平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="28" width="60" height="24" rx="10" fill="#D97706"/><rect x="18" y="34" width="44" height="12" rx="6" fill="#FDE68A"/></svg>` },
-      { id: 'roller_brown', name: '咖啡色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="8" y="22" width="64" height="36" rx="12" fill="#78350F"/><ellipse cx="14" cy="40" rx="6" ry="18" fill="#92400E"/></svg>` },
-      { id: 'roller_red', name: '紅色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="8" y="22" width="64" height="36" rx="12" fill="#DC2626"/><ellipse cx="14" cy="40" rx="6" ry="18" fill="#EF4444"/></svg>` },
-      { id: 'roller_blue', name: '藍色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="8" y="22" width="64" height="36" rx="12" fill="#2563EB"/><ellipse cx="14" cy="40" rx="6" ry="18" fill="#3B82F6"/></svg>` },
-      { id: 'roller_green_fur', name: '綠色毛毛滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="8" y="22" width="64" height="36" rx="12" fill="#16A34A" stroke="#15803D" stroke-width="3" stroke-dasharray="4 3"/></svg>` },
-      { id: 'cube_cushion', name: '正方體軟墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="14" y="14" width="52" height="52" rx="8" fill="#F59E0B" stroke="#B45309" stroke-width="3"/></svg>` },
-      { id: 'wedge', name: 'Wedge斜墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="10,62 70,62 70,18" fill="#0EA5E9" stroke="#0369A1" stroke-width="3"/></svg>` },
-      { id: 'flower_stone', name: '花花平衡石', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="24" fill="#EC4899"/><circle cx="40" cy="18" r="10" fill="#F472B6"/><circle cx="62" cy="40" r="10" fill="#F472B6"/><circle cx="40" cy="62" r="10" fill="#F472B6"/><circle cx="18" cy="40" r="10" fill="#F472B6"/><circle cx="40" cy="40" r="9" fill="#FDE047"/></svg>` },
-      { id: 'river_stone', name: '感統河石', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="40,12 66,30 58,64 22,64 14,30" fill="#14B8A6" stroke="#0F766E" stroke-width="3"/></svg>` },
-      { id: 'river_board', name: '河道平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M8,40 Q24,20 40,40 T72,40" fill="none" stroke="#0284C7" stroke-width="14" stroke-linecap="round"/></svg>` },
-      { id: 'block_1', name: '積木 (1個)', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="22" y="22" width="36" height="36" rx="4" fill="#FBBF24" stroke="#B45309" stroke-width="3"/></svg>` },
-      { id: 'block_2', name: '積木 (2個)', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="26" width="28" height="28" rx="4" fill="#FBBF24" stroke="#B45309" stroke-width="3"/><rect x="42" y="26" width="28" height="28" rx="4" fill="#F97316" stroke="#9A3412" stroke-width="3"/></svg>` },
-      { id: 'stick', name: '棍子', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="8" y="34" width="64" height="12" rx="6" fill="#A16207"/></svg>` },
-      { id: 'noodle_ring', name: '浮條圈圈', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="26" fill="none" stroke="#8B5CF6" stroke-width="10"/></svg>` },
-      { id: 'crawl_pose', name: '爬行行進姿勢', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="60" cy="28" r="9" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M52,35 L26,40 L18,56 M30,40 L34,58 M48,36 L52,58 M24,40 L14,42" fill="none" stroke="#0F766E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12,68 H68 M58,61 L68,68 L58,74" fill="none" stroke="#C97B59" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-      { id: 'roller_hollow', name: '空心滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="20" width="60" height="40" rx="14" fill="#F59E0B" stroke="#B45309" stroke-width="3"/><ellipse cx="18" cy="40" rx="8" ry="18" fill="#FAF7F2" stroke="#B45309" stroke-width="3"/><ellipse cx="62" cy="40" rx="8" ry="18" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="4 3"/></svg>` },
-      { id: 'river_channel', name: '河道', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M8,32 Q26,14 44,32 T74,32" fill="none" stroke="#0284C7" stroke-width="10" stroke-linecap="round"/><path d="M8,50 Q26,32 44,50 T74,50" fill="none" stroke="#38BDF8" stroke-width="10" stroke-linecap="round"/></svg>` },
-      { id: 'big_ball', name: '大球', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="32" fill="#FB7185" stroke="#BE123C" stroke-width="3"/><ellipse cx="30" cy="28" rx="9" ry="5" fill="#FFE4E6" opacity="0.7"/></svg>` },
-      { id: 'small_ball', name: '小球', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="16" fill="#FACC15" stroke="#A16207" stroke-width="3"/><circle cx="35" cy="34" r="4" fill="#FEF9C3"/></svg>` },
-      { id: 'big_square_mat', name: '大正方形軟墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="6" y="6" width="68" height="68" rx="8" fill="#60A5FA" stroke="#1D4ED8" stroke-width="3"/><rect x="14" y="14" width="52" height="52" rx="4" fill="none" stroke="#DBEAFE" stroke-width="2" stroke-dasharray="6 4"/></svg>` },
-      { id: 'trampoline', name: '彈簧床', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="33" fill="#475569" stroke="#1E293B" stroke-width="3"/><circle cx="40" cy="40" r="24" fill="#0F172A" stroke="#38BDF8" stroke-width="3" stroke-dasharray="4 4"/></svg>` },
-      { id: 'hollow_arc', name: '空心圓弧環', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M14,54 A28,28 0 0,1 66,54" fill="none" stroke="#A855F7" stroke-width="11" stroke-linecap="round"/></svg>` },
-      { id: 'hex_combo', name: '實心+空心六邊形', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="24,18 40,27 40,45 24,54 8,45 8,27" fill="#10B981" stroke="#047857" stroke-width="2.5"/><polygon points="56,26 72,35 72,53 56,62 40,53 40,35" fill="none" stroke="#059669" stroke-width="4"/></svg>` },
-      { id: 'pose_walk_back', name: '倒退走', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="48" cy="18" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M46,26 L44,44 M44,44 L34,62 M44,44 L54,60 M45,32 L58,36 M45,32 L34,38" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28,22 H12 M18,16 L12,22 L18,28" fill="none" stroke="#C97B59" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-      { id: 'pose_jump', name: '跳躍', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,42 M40,42 L26,52 L22,64 M40,42 L54,50 L60,60 M40,30 L24,20 M40,30 L56,20" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28,70 H52" fill="none" stroke="#C97B59" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3"/></svg>` },
-      { id: 'pose_prone', name: '趴姿', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="62" cy="36" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M54,44 L22,48 M22,48 L12,56 M50,44 L56,56 M46,45 L38,56" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10,60 H70" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></svg>` },
-      { id: 'pose_one_leg', name: '單腳站/跳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,44 M40,44 L40,66 M40,44 L54,48 L52,58 M40,30 L24,34 M40,30 L56,34" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>` },
-      { id: 'pose_two_leg_jump', name: '雙腳跳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,42 M40,42 L32,56 M40,42 L48,56 M40,30 L26,24 M40,30 L54,24" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22,66 Q40,56 58,66" fill="none" stroke="#C97B59" stroke-width="3.5" stroke-linecap="round"/></svg>` },
-      { id: 'pose_prone_leg_up', name: '趴姿抬起一腳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="62" cy="36" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M54,44 L26,48 M26,48 L12,56 M26,48 L14,32 M50,44 L56,56 M46,45 L38,56" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10,60 H70" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/></svg>` },
-      { id: 'pose_heel_toe', name: '腳跟碰腳尖走', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#FDBA74" stroke="#9A3412" stroke-width="2"/><path d="M40,24 L40,44 M40,44 L36,62 L40,62 M40,44 L48,62 L52,62 M40,30 L22,34 M40,30 L58,34" fill="none" stroke="#0F766E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M16,66 H64" fill="none" stroke="#C97B59" stroke-width="3.5" stroke-linecap="round"/></svg>` },
-      { id: 'arrow', name: '動線箭頭', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M12,40 H58 M42,24 L60,40 L42,56" fill="none" stroke="#C97B59" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>` }
+      { id: 'roller_hollow', name: '空心滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="20" width="60" height="40" rx="12" fill="#C97B53"/><ellipse cx="18" cy="40" rx="8" ry="18" fill="#F2EAE0" stroke="#92400E" stroke-width="2"/><ellipse cx="18" cy="40" rx="4" ry="9" fill="none" stroke="#3A322C" stroke-dasharray="2 2"/></svg>` },
+      { id: 'tire', name: '輪胎', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="28" fill="#3A322C"/><circle cx="40" cy="40" r="14" fill="#FAF6F0"/></svg>` },
+      { id: 'balance_board', name: '平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M10 38 Q40 52 70 38 L70 46 Q40 60 10 46 Z" fill="#C97B53"/><rect x="14" y="34" width="52" height="6" rx="3" fill="#6B8E78"/></svg>` },
+      { id: 'river_stone', name: '感統河石', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="40,12 66,30 58,64 22,64 14,30" fill="#3B82F6"/><polygon points="40,22 54,34 48,54 32,54 26,34" fill="#93C5FD"/></svg>` },
+      { id: 'river_path', name: '河道平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M8 46 Q24 22 40 42 T72 34" fill="none" stroke="#2563EB" stroke-width="14" stroke-linecap="round"/><path d="M8 46 Q24 22 40 42 T72 34" fill="none" stroke="#93C5FD" stroke-width="4" stroke-linecap="round"/></svg>` },
+      { id: 'big_mat', name: '大正方形軟墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="10" width="60" height="60" rx="8" fill="#6B8E78" stroke="#3A322C" stroke-width="2"/><rect x="18" y="18" width="44" height="44" rx="4" fill="#86EFAC" fill-opacity="0.4"/></svg>` },
+      { id: 'trampoline', name: '彈簧床', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="30" fill="#3A322C" stroke="#C97B53" stroke-width="5"/><circle cx="40" cy="40" r="22" fill="#4B5563" stroke="#E5E7EB" stroke-dasharray="3 3"/></svg>` },
+      { id: 'ball_big', name: '大球', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="28" fill="#EF4444"/><ellipse cx="30" cy="28" rx="9" ry="5" fill="#FCA5A5" transform="rotate(-25 30 28)"/></svg>` },
+      { id: 'ball_small', name: '小球', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="14" fill="#EAB308"/><circle cx="36" cy="35" r="4" fill="#FEF08A"/></svg>` },
+      { id: 'arc_ring', name: '空心圓弧環', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M14 54 A26 26 0 0 1 66 54" fill="none" stroke="#6B8E78" stroke-width="10" stroke-linecap="round"/></svg>` },
+      { id: 'hex_pair', name: '實心+空心六邊形', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="24,22 38,30 38,46 24,54 10,46 10,30" fill="#C97B53"/><polygon points="56,22 70,30 70,46 56,54 42,46 42,30" fill="none" stroke="#3B82F6" stroke-width="5"/></svg>` },
+      { id: 'pose_crawl', name: '爬行姿勢', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="62" cy="30" r="8" fill="#3A322C"/><path d="M54 34 L30 40 L20 56 M44 37 L48 56" stroke="#3A322C" stroke-width="6" stroke-linecap="round" fill="none"/></svg>` },
+      { id: 'pose_back', name: '倒退走', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="18" r="8" fill="#3A322C"/><path d="M40 26 L40 48 M40 48 L28 66 M40 48 L52 62 M40 34 L26 42 M40 34 L54 30" stroke="#3A322C" stroke-width="5" stroke-linecap="round"/><path d="M22 68 L10 68 L14 63" stroke="#C97B53" stroke-width="3" fill="none" stroke-linecap="round"/></svg>` },
+      { id: 'pose_jump', name: '跳躍', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#3A322C"/><path d="M40 24 L40 44 M40 30 L24 22 M40 30 L56 22 M40 44 L28 56 L22 64 M40 44 L52 56 L58 64" stroke="#3A322C" stroke-width="5" stroke-linecap="round" fill="none"/></svg>` },
+      { id: 'pose_prone', name: '趴姿', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="64" cy="48" r="7" fill="#3A322C"/><path d="M16 54 L56 54 L66 60" stroke="#3A322C" stroke-width="6" stroke-linecap="round" fill="none"/></svg>` },
+      { id: 'pose_oneleg', name: '單腳站/跳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="16" r="8" fill="#3A322C"/><path d="M40 24 L40 46 L40 68 M40 46 L56 44 L54 56 M40 32 L24 30 M40 32 L56 30" stroke="#3A322C" stroke-width="5" stroke-linecap="round" fill="none"/></svg>` },
+      { id: 'pose_twojump', name: '雙腳跳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="18" r="8" fill="#3A322C"/><path d="M40 26 L40 46 M34 46 L34 62 M46 46 L46 62 M40 32 L28 40 M40 32 L52 40" stroke="#3A322C" stroke-width="5" stroke-linecap="round"/><path d="M22 68 Q40 76 58 68" stroke="#6B8E78" stroke-width="3" fill="none"/></svg>` },
+      { id: 'pose_prone_leg', name: '趴姿抬一腳', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="62" cy="48" r="7" fill="#3A322C"/><path d="M18 54 L54 54 M24 54 L14 36" stroke="#3A322C" stroke-width="6" stroke-linecap="round"/></svg>` },
+      { id: 'pose_heeltoe', name: '腳跟碰腳尖走', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><line x1="12" y1="62" x2="68" y2="62" stroke="#C97B53" stroke-width="3" stroke-dasharray="4 3"/><ellipse cx="30" cy="54" rx="10" ry="4" fill="#3A322C"/><ellipse cx="50" cy="54" rx="10" ry="4" fill="#6B8E78"/></svg>` }
     ];
 
-    const DEMO_ACTIVITIES = [
+    const SAMPLE_ACTIVITIES = [
       {
-        id: 'demo-snowflake',
-        title: '雪花片＋配對牌卡',
+        id: 'act_demo_1',
+        title: '雪花片建構（示範）',
         domain: 'fine',
-        subcat: '手眼協調',
-        age: '3-5歲',
-        goal: '練習指尖捏握、顏色形狀對應與空間建構概念。',
-        tags: ['雪花片', '牌卡', '配對'],
+        subcat: '雙手協調',
+        age: '3-6歲',
+        tags: ['精細動作', '空間概念'],
+        goal: '練習雙手卡扣操作、顏色分類與仿作立體圖形。',
         photos: [],
         variants: [
-          { title: '玩法 1：依牌卡找顏色', desc: '抽一張顏色牌卡，找出對應顏色的雪花片扣在一起。', settingPhotos: [] },
-          { title: '玩法 2：立體造型仿作', desc: '看圖示卡拼出花朵或小車車，訓練空間轉換。', settingPhotos: [] }
-        ]
-      },
-      {
-        id: 'demo-boardgame',
-        title: '桌面配對記憶桌遊',
-        domain: 'cognition',
-        subcat: '桌遊',
-        age: '4-6歲',
-        goal: '強化視覺記憶、輪流等待與規則理解。',
-        tags: ['桌遊', '牌卡'],
-        photos: [],
-        variants: [
-          { title: '玩法 1：明牌配對', desc: '先將牌卡翻開分類，適合初學者建立配對概念。', settingPhotos: [] },
-          { title: '玩法 2：翻牌記憶', desc: '蓋牌輪流翻兩張，考驗短期視覺記憶。', settingPhotos: [] }
+          { name: '玩法 1：顏色分類與排排站', note: '依顏色分堆，排出指定數量。', settingPhotos: [] },
+          { name: '玩法 2：平轉立體動物', note: '看圖卡仿作平面花朵或立體小車。', settingPhotos: [] }
         ]
       }
     ];
 
-    let activities = [];
-    let customCategories = {};
-    let customItems = [];
-    let uiPrefs = { viewMode: 'cards', iconSize: 'md' };
-
-    let currentDomain = 'fine';
-    let currentSubcat = 'ALL';
-    let activeTag = '';
-    let sensoryMode = 'canvas';
-    let storageAvailable = true;
+    let state = {
+      domains: [...DEFAULT_DOMAINS],
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      activities: [...SAMPLE_ACTIVITIES],
+      customItems: [],
+      deletedBuiltins: [],
+      renamedBuiltins: {},
+      uiPrefs: { activeDomain: 'all', activeSubcat: 'all', viewMode: 'card', thumbSize: 'M', canvasCollapsed: false }
+    };
 
     let tempPhotos = [];
     let tempVariants = [];
-    let customItemMode = 'photo';
-    let tempCustomPhoto = '';
 
     // 畫布狀態
     let canvasItems = [];
-    let selectedCanvasId = null;
-    let canvasTool = 'select';
-    let penColor = '#C97B59';
-    let penWidth = 4;
-    let isDrawing = false;
-    let drawCtx = null;
-    let baseDrawSnapshot = null;
-    let shapeStart = { x: 0, y: 0 };
     let drawStrokes = [];
-    let drawHistory = [];
     let canvasHistory = [];
-    let selectedStrokeId = null;
-    let draggingStroke = null;
-    let strokeDragStart = { x: 0, y: 0 };
-    let currentStroke = null;
+    let canvasRedoStack = [];
+    let selectedCanvasId = null;
+    let selectedCanvasIds = [];
+    let multiSelectMode = false;
+    let canvasTool = 'select';
+    let brushColor = '#3A322C';
     let draggingItem = null;
+    let dragOffset = { x: 0, y: 0 };
     let rotatingItem = null;
     let resizingItem = null;
-    let dragOffset = { x: 0, y: 0 };
-
-    function checkStorageAvailability() {
-      try {
-        const k = '__ot_test__';
-        localStorage.setItem(k, '1');
-        localStorage.removeItem(k);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    async function init() {
-      storageAvailable = checkStorageAvailability();
-      if (!storageAvailable) {
-        document.getElementById('incognitoBanner').classList.remove('hidden');
-      }
-      loadStorage();
-      renderDomainTabs();
-      renderSubcategories();
-      updatePrefsUI();
-      renderPalette();
-      renderContent();
-      initCanvasEvents();
-      setCanvasTool('select');
-      window.addEventListener('resize', resizeDrawCanvas);
-      await initCloudSync();
-    }
-
-    async function initCloudSync() {
-      const statusBtn = document.getElementById('saveStatusBtn');
-      try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          statusBtn.textContent = storageAvailable ? '💾 已自動儲存(本機)' : '⚠️ 僅暫存本頁';
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        currentUser = auth.currentUser;
-        if (!currentUser) return;
-
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ot_map_state', 'shared_main');
-        unsubscribeCloud = onSnapshot(docRef, (snap) => {
-          cloudReady = true;
-          if (snap.exists()) {
-            const data = snap.data();
-            isApplyingRemote = true;
-            if (Array.isArray(data.activities)) activities = data.activities;
-            if (data.customCategories && typeof data.customCategories === 'object') {
-              customCategories = { ...DEFAULT_CATEGORIES, ...data.customCategories };
-            }
-            if (Array.isArray(data.customItems)) customItems = data.customItems;
-            if (data.uiPrefs && typeof data.uiPrefs === 'object') {
-              uiPrefs = { ...uiPrefs, ...data.uiPrefs };
-            }
-            if (Array.isArray(data.domains) && data.domains.length) DOMAINS = data.domains;
-            if (Array.isArray(data.deletedBuiltinIds)) deletedBuiltinIds = data.deletedBuiltinIds;
-            if (data.renamedBuiltins && typeof data.renamedBuiltins === 'object') renamedBuiltins = data.renamedBuiltins;
-            updatePrefsUI();
-            renderDomainTabs();
-            renderSubcategories();
-            renderPalette();
-            renderContent();
-            isApplyingRemote = false;
-            const t = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-            statusBtn.textContent = `☁️ 雲端已同步 ${t}`;
-          } else {
-            saveCloudState();
-          }
-        }, (err) => {
-          console.error('Cloud snapshot error:', err);
-          statusBtn.textContent = storageAvailable ? '💾 本機儲存(雲端重試中)' : '⚠️ 雲端連線失敗';
-        });
-      } catch (err) {
-        console.error('Cloud init error:', err);
-        statusBtn.textContent = storageAvailable ? '💾 已自動儲存(本機)' : '⚠️ 僅暫存本頁';
-      }
-    }
-
-    async function saveCloudState() {
-      if (!db || !currentUser || isApplyingRemote) return;
-      const statusBtn = document.getElementById('saveStatusBtn');
-      try {
-        statusBtn.textContent = '🔄 同步中...';
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'ot_map_state', 'shared_main');
-        await setDoc(docRef, {
-          activities,
-          customCategories,
-          customItems,
-          uiPrefs,
-          domains: DOMAINS,
-          deletedBuiltinIds,
-          renamedBuiltins,
-          updatedAt: new Date().toISOString()
-        });
-        const t = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-        statusBtn.textContent = `☁️ 雲端已同步 ${t}`;
-      } catch (err) {
-        console.error('Cloud save error:', err);
-        statusBtn.textContent = '⚠️ 雲端儲存失敗(容量可能過大)';
-        showToast('雲端同步失敗，建議減少單次照片數或匯出 JSON 備份');
-      }
-    }
-
-    function loadStorage() {
-      customCategories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-      activities = JSON.parse(JSON.stringify(DEMO_ACTIVITIES));
-      if (!storageAvailable) return;
-      try {
-        const a = localStorage.getItem(KEY_ACTIVITIES);
-        const c = localStorage.getItem(KEY_CUSTOM_CATS);
-        const i = localStorage.getItem(KEY_CUSTOM_ITEMS);
-        const p = localStorage.getItem(KEY_UI_PREFS);
-        const dm = localStorage.getItem(KEY_DOMAINS);
-        const db = localStorage.getItem(KEY_DELETED_BUILTINS);
-        const rb = localStorage.getItem(KEY_RENAMED_BUILTINS);
-        if (a) activities = JSON.parse(a);
-        if (c) customCategories = { ...DEFAULT_CATEGORIES, ...JSON.parse(c) };
-        if (i) customItems = JSON.parse(i);
-        if (p) uiPrefs = { ...uiPrefs, ...JSON.parse(p) };
-        if (dm) { const parsed = JSON.parse(dm); if (Array.isArray(parsed) && parsed.length) DOMAINS = parsed; }
-        if (db) deletedBuiltinIds = JSON.parse(db);
-        if (rb) renamedBuiltins = JSON.parse(rb);
-      } catch (e) {
-        console.warn('loadStorage error', e);
-      }
-    }
-
-    function saveStorage() {
-      if (storageAvailable) {
-        try {
-          localStorage.setItem(KEY_ACTIVITIES, JSON.stringify(activities));
-          localStorage.setItem(KEY_CUSTOM_CATS, JSON.stringify(customCategories));
-          localStorage.setItem(KEY_CUSTOM_ITEMS, JSON.stringify(customItems));
-          localStorage.setItem(KEY_UI_PREFS, JSON.stringify(uiPrefs));
-          localStorage.setItem(KEY_DOMAINS, JSON.stringify(DOMAINS));
-          localStorage.setItem(KEY_DELETED_BUILTINS, JSON.stringify(deletedBuiltinIds));
-          localStorage.setItem(KEY_RENAMED_BUILTINS, JSON.stringify(renamedBuiltins));
-        } catch {
-          document.getElementById('incognitoBanner').classList.remove('hidden');
-        }
-      }
-      if (cloudReady && db && currentUser) {
-        saveCloudState();
-      } else if (storageAvailable) {
-        document.getElementById('saveStatusBtn').textContent = '💾 已自動儲存';
-      } else {
-        document.getElementById('saveStatusBtn').textContent = '⚠️ 僅暫存本頁';
-      }
-    }
+    let isDrawing = false;
+    let currentStroke = null;
 
     function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 2400);
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
     }
 
-    function renderDomainTabs() {
-      const wrap = document.getElementById('domainTabs');
-      wrap.innerHTML = DOMAINS.map(d => {
-        const active = d.id === currentDomain;
-        return `<button type="button" onclick="switchDomain('${d.id}')"
-          class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition whitespace-nowrap
-          ${active ? 'bg-slateInk text-white shadow-sm' : 'bg-warm text-stone-700 hover:bg-clay/60'}">
-          <span>${d.icon}</span><span>${d.name}</span>
-        </button>`;
-      }).join('');
-    }
-
-    function switchDomain(id) {
-      currentDomain = id;
-      currentSubcat = 'ALL';
-      renderDomainTabs();
-      renderSubcategories();
-      const sensoryToggle = document.getElementById('sensoryModeToggle');
-      if (id === 'sensory') {
-        sensoryToggle.classList.remove('hidden');
-        setSensoryMode(sensoryMode);
-      } else {
-        sensoryToggle.classList.add('hidden');
-        document.getElementById('gallerySection').classList.remove('hidden');
-        document.getElementById('sensoryCanvasSection').classList.add('hidden');
+    function loadState() {
+      try {
+        localStorage.setItem('__test_ls__', '1');
+        localStorage.removeItem('__test_ls__');
+      } catch (e) {
+        document.getElementById('storageBanner')?.classList.remove('hidden');
       }
-      renderContent();
-    }
-
-    function setSensoryMode(mode) {
-      sensoryMode = mode;
-      const gBtn = document.getElementById('modeGalleryBtn');
-      const cBtn = document.getElementById('modeCanvasBtn');
-      if (mode === 'canvas') {
-        gBtn.className = 'px-2.5 py-1 rounded-lg text-stone-600 transition';
-        cBtn.className = 'px-2.5 py-1 rounded-lg bg-white shadow-sm text-terra transition';
-        document.getElementById('gallerySection').classList.add('hidden');
-        document.getElementById('sensoryCanvasSection').classList.remove('hidden');
-        setTimeout(resizeDrawCanvas, 60);
-      } else {
-        cBtn.className = 'px-2.5 py-1 rounded-lg text-stone-600 transition';
-        gBtn.className = 'px-2.5 py-1 rounded-lg bg-white shadow-sm text-slateInk transition';
-        document.getElementById('sensoryCanvasSection').classList.add('hidden');
-        document.getElementById('gallerySection').classList.remove('hidden');
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed, uiPrefs: { ...state.uiPrefs, ...(parsed.uiPrefs || {}) } };
+        }
+      } catch (e) {
+        console.warn('讀取本機資料失敗', e);
       }
     }
 
-    function renderSubcategories() {
-      const wrap = document.getElementById('subcatPills');
-      const list = customCategories[currentDomain] || [];
-      const pills = [`<button type="button" onclick="selectSubcat('ALL')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${currentSubcat === 'ALL' ? 'bg-sage text-white' : 'bg-white border border-clay text-stone-700 hover:bg-warm'}">全部</button>`];
-      list.forEach(s => {
-        pills.push(`<button type="button" onclick="selectSubcat('${s.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${currentSubcat === s ? 'bg-sage text-white' : 'bg-white border border-clay text-stone-700 hover:bg-warm'}">${s}</button>`);
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const badge = document.getElementById('saveStatusBadge');
+        if (badge) {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          badge.textContent = `💾 已自動儲存 (${hh}:${mm})`;
+        }
+      } catch (e) {
+        document.getElementById('storageBanner')?.classList.remove('hidden');
+        showToast('⚠️ 瀏覽器儲存空間已滿或處於無痕模式，請立即匯出 JSON 備份');
+      }
+    }
+
+    function compressImage(file, maxWidth = 640, quality = 0.65) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const ratio = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width * ratio;
+            canvas.height = img.height * ratio;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
       });
-      wrap.innerHTML = pills.join('');
     }
 
-    function selectSubcat(sub) {
-      currentSubcat = sub;
-      renderSubcategories();
-      renderContent();
+    // --- 領域與篩選渲染 ---
+    function renderDomainTabs() {
+      const el = document.getElementById('domainTabs');
+      if (!el) return;
+      const allBtn = `<button type="button" onclick="selectDomain('all')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${state.uiPrefs.activeDomain === 'all' ? 'bg-ink text-white' : 'bg-white border border-clay text-stone-600 hover:bg-warm'}">🌟 全部</button>`;
+      const tabs = state.domains.map(d => {
+        const active = state.uiPrefs.activeDomain === d.id;
+        return `<button type="button" onclick="selectDomain('${d.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-terra text-white shadow-sm' : 'bg-white border border-clay text-stone-600 hover:bg-warm'}">${d.icon} ${d.name}</button>`;
+      }).join('');
+      el.innerHTML = allBtn + tabs;
+    }
+
+    function selectDomain(id) {
+      state.uiPrefs.activeDomain = id;
+      state.uiPrefs.activeSubcat = 'all';
+      persistState();
+      renderDomainTabs();
+      renderSubcatChips();
+      renderSensoryCanvasVisibility();
+      renderActivities();
+    }
+
+    function renderSensoryCanvasVisibility() {
+      const section = document.getElementById('sensoryCanvasSection');
+      const body = document.getElementById('sensoryCanvasBody');
+      const btn = document.getElementById('toggleCanvasCollapseBtn');
+      if (!section || !body || !btn) return;
+      const isSensory = state.uiPrefs.activeDomain === 'sensory';
+      section.classList.toggle('hidden', !isSensory);
+      if (!isSensory) return;
+      const collapsed = !!state.uiPrefs.canvasCollapsed;
+      body.classList.toggle('hidden', collapsed);
+      btn.textContent = collapsed ? '展開畫布' : '收合畫布';
+      if (!collapsed) {
+        requestAnimationFrame(() => {
+          resizeDrawCanvas();
+          renderCanvasItems();
+        });
+      }
+    }
+
+    function toggleSensoryCanvasCollapse() {
+      state.uiPrefs.canvasCollapsed = !state.uiPrefs.canvasCollapsed;
+      persistState();
+      renderSensoryCanvasVisibility();
+    }
+
+    function renderSubcatChips() {
+      const el = document.getElementById('subcatChips');
+      if (!el) return;
+      const d = state.uiPrefs.activeDomain;
+      if (d === 'all') {
+        el.innerHTML = '<span class="text-xs text-stone-400 px-1">選擇單一領域可依分類細項篩選</span>';
+        return;
+      }
+      const list = state.categories[d] || [];
+      el.innerHTML = `<button type="button" onclick="selectSubcat('all')" class="px-2.5 py-1 rounded-full text-xs whitespace-nowrap ${state.uiPrefs.activeSubcat === 'all' ? 'bg-sage text-white font-semibold' : 'bg-warm text-stone-600'}">全部細項</button>` +
+        list.map(c => `<button type="button" onclick="selectSubcat('${c}')" class="px-2.5 py-1 rounded-full text-xs whitespace-nowrap ${state.uiPrefs.activeSubcat === c ? 'bg-sage text-white font-semibold' : 'bg-warm text-stone-600'}">${c}</button>`).join('');
+    }
+
+    function selectSubcat(c) {
+      state.uiPrefs.activeSubcat = c;
+      persistState();
+      renderSubcatChips();
+      renderActivities();
     }
 
     function setViewMode(mode) {
-      uiPrefs.viewMode = mode;
-      updatePrefsUI();
-      saveStorage();
-      renderContent();
+      state.uiPrefs.viewMode = mode;
+      persistState();
+      updateViewButtons();
+      renderActivities();
     }
 
-    function setIconSize(size) {
-      uiPrefs.iconSize = size;
-      updatePrefsUI();
-      saveStorage();
-      renderPalette();
-      renderContent();
+    function setThumbSize(sz) {
+      state.uiPrefs.thumbSize = sz;
+      persistState();
+      updateViewButtons();
+      renderActivities();
     }
 
-    function updatePrefsUI() {
-      ['cards', 'list', 'thumbs'].forEach(m => {
-        const el = document.getElementById(`view${m[0].toUpperCase() + m.slice(1)}Btn`);
-        if (el) el.className = `px-2 py-1 rounded-lg transition ${uiPrefs.viewMode === m ? 'bg-white shadow-sm text-slateInk' : 'text-stone-500'}`;
+    function updateViewButtons() {
+      ['card', 'list', 'thumb'].forEach(m => {
+        const btn = document.getElementById('view' + m.charAt(0).toUpperCase() + m.slice(1) + 'Btn');
+        if (btn) btn.className = `px-2.5 py-1 rounded-lg transition ${state.uiPrefs.viewMode === m ? 'bg-white shadow-sm font-bold text-ink' : 'text-stone-500'}`;
       });
-      ['sm', 'md', 'lg'].forEach(s => {
-        const el = document.getElementById(`size${s[0].toUpperCase() + s.slice(1)}Btn`);
-        if (el) el.className = `px-2 py-1 rounded-lg transition ${uiPrefs.iconSize === s ? 'bg-white shadow-sm text-slateInk' : 'text-stone-500'}`;
+      ['S', 'M', 'L'].forEach(s => {
+        const btn = document.getElementById('size' + s + 'Btn');
+        if (btn) btn.className = `px-2 py-1 rounded-lg transition ${state.uiPrefs.thumbSize === s ? 'bg-white shadow-sm font-bold text-ink' : 'text-stone-500'}`;
       });
     }
 
-    function clearSearch() {
-      document.getElementById('searchInput').value = '';
-      renderContent();
-    }
+    function renderActivities() {
+      const container = document.getElementById('activitiesContainer');
+      if (!container) return;
+      const kw = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const d = state.uiPrefs.activeDomain;
+      const sc = state.uiPrefs.activeSubcat;
 
-    function filterByTag(tag) {
-      activeTag = tag;
-      document.getElementById('activeTagLabel').textContent = `#${tag}`;
-      document.getElementById('activeTagBar').classList.remove('hidden');
-      renderContent();
-    }
-
-    function clearTagFilter() {
-      activeTag = '';
-      document.getElementById('activeTagBar').classList.add('hidden');
-      renderContent();
-    }
-
-    function renderContent() {
-      const container = document.getElementById('activityContainer');
-      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-
-      const filtered = activities.filter(a => {
-        if (!activeTag && !q && a.domain !== currentDomain) return false;
-        if (currentSubcat !== 'ALL' && a.subcat !== currentSubcat && !activeTag && !q) return false;
-        if (activeTag && !(a.tags || []).includes(activeTag)) return false;
-        if (q) {
-          const hay = [a.title, a.goal, a.subcat, a.age, ...(a.tags || []), ...(a.variants || []).map(v => v.title + ' ' + v.desc)].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
+      const filtered = state.activities.filter(a => {
+        if (d !== 'all' && a.domain !== d) return false;
+        if (sc !== 'all' && a.subcat !== sc) return false;
+        if (kw) {
+          const hay = [a.title, a.goal, a.subcat, ...(a.tags || []), ...(a.variants || []).map(v => v.name + ' ' + v.note)].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return false;
         }
         return true;
       });
 
+      const countEl = document.getElementById('activityCount');
+      if (countEl) countEl.textContent = `共 ${filtered.length} 筆`;
+
+      const mode = state.uiPrefs.viewMode;
+      const sz = state.uiPrefs.thumbSize;
+      const gridCols = mode === 'list' ? 'grid-cols-1' : (mode === 'thumb'
+        ? (sz === 'S' ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-6' : sz === 'L' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4')
+        : (sz === 'S' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : sz === 'L' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'));
+      container.className = `grid gap-4 ${gridCols}`;
+
       if (!filtered.length) {
-        container.innerHTML = `<div class="py-16 text-center bg-white rounded-3xl border border-dashed border-clay text-stone-400">
-          <div class="text-3xl mb-2">📭</div>
-          <p class="text-sm font-semibold">這個分類目前還沒有活動紀錄</p>
-          <button type="button" onclick="openActivityModal()" class="mt-3 px-4 py-2 rounded-xl bg-sage text-white text-xs font-bold">＋ 新增第一筆活動</button>
-        </div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-12 bg-white/70 rounded-2xl border border-dashed border-clay text-stone-400 text-sm">目前沒有符合條件的活動，點擊右上角「＋ 新增活動」建立吧！</div>`;
         return;
       }
 
-      const thumbH = uiPrefs.iconSize === 'sm' ? 'h-24' : uiPrefs.iconSize === 'lg' ? 'h-48' : 'h-36';
-      const gridCols = uiPrefs.iconSize === 'sm'
-        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-        : uiPrefs.iconSize === 'lg'
-          ? 'grid-cols-1 sm:grid-cols-2'
-          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
-
-      if (uiPrefs.viewMode === 'list') {
-        container.innerHTML = `<div class="bg-white rounded-3xl border border-clay divide-y divide-clay/60 overflow-hidden shadow-sm">
-          ${filtered.map(a => {
-            const firstPhoto = (a.photos && a.photos[0]) ? a.photos[0].data : '';
-            return `<div class="p-3 flex items-center gap-3 hover:bg-cream cursor-pointer transition" onclick="openDetailModal('${a.id}')">
-              ${firstPhoto ? `<img src="${firstPhoto}" class="w-12 h-12 rounded-xl object-cover border border-clay shrink-0" />` : `<div class="w-12 h-12 rounded-xl bg-warm flex items-center justify-center text-lg shrink-0">🧩</div>`}
-              <div class="min-w-0 flex-1">
-                <div class="font-bold text-sm text-slateInk truncate">${a.title}</div>
-                <div class="text-xs text-stone-500 truncate">${a.subcat || '未分類'} · ${a.age || '不限'} · 玩法 ${(a.variants || []).length}</div>
-              </div>
-              <div class="flex gap-1 shrink-0">${(a.tags || []).slice(0, 2).map(t => `<span onclick="event.stopPropagation();filterByTag('${t}')" class="px-2 py-0.5 rounded-full bg-sage/10 text-sage text-[11px] font-semibold">#${t}</span>`).join('')}</div>
-            </div>`;
-          }).join('')}
-        </div>`;
-        return;
-      }
-
-      if (uiPrefs.viewMode === 'thumbs') {
-        container.innerHTML = `<div class="grid ${gridCols} gap-3">
-          ${filtered.map(a => {
-            const firstPhoto = (a.photos && a.photos[0]) ? a.photos[0].data : '';
-            return `<div onclick="openDetailModal('${a.id}')" class="relative rounded-2xl overflow-hidden bg-white border border-clay shadow-sm cursor-pointer group ${thumbH}">
-              ${firstPhoto ? `<img src="${firstPhoto}" class="w-full h-full object-cover group-hover:scale-105 transition" />` : `<div class="w-full h-full bg-warm flex items-center justify-center text-3xl">🧩</div>`}
-              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2.5 text-white">
-                <div class="text-xs font-bold truncate">${a.title}</div>
-              </div>
-            </div>`;
-          }).join('')}
-        </div>`;
-        return;
-      }
-
-      container.innerHTML = `<div class="grid ${gridCols} gap-4">
-        ${filtered.map(a => {
-          const photos = a.photos || [];
-          const firstPhoto = photos[0] ? photos[0].data : '';
-          const variants = a.variants || [];
-          return `<article class="bg-white rounded-3xl border border-clay shadow-sm overflow-hidden flex flex-col hover:shadow-md transition">
-            <div onclick="openDetailModal('${a.id}')" class="relative ${thumbH} bg-warm cursor-pointer overflow-hidden">
-              ${firstPhoto ? `<img src="${firstPhoto}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-4xl opacity-40">🧩</div>`}
-              ${photos.length ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-semibold">📷 ${photos.length}</span>` : ''}
+      const imgH = sz === 'S' ? 'h-24' : sz === 'L' ? 'h-52' : 'h-36';
+      container.innerHTML = filtered.map(a => {
+        const dom = state.domains.find(x => x.id === a.domain) || { name: a.domain, icon: '📌' };
+        const coverObj = a.photos?.[0];
+        const cover = coverObj?.data || '';
+        const coverPos = coverObj?.pos === 'top' ? 'object-top' : coverObj?.pos === 'bottom' ? 'object-bottom' : 'object-center';
+        const strip = (a.photos || []).slice(1, 5);
+        return `<article onclick="openDetailModal('${a.id}')" class="bg-white rounded-2xl border border-clay/60 shadow-sm hover:shadow-md transition cursor-pointer overflow-hidden flex flex-col">
+          ${cover ? `<div class="relative ${imgH} bg-warm/40"><img src="${cover}" class="w-full h-full object-cover ${coverPos}" /><span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/55 text-white text-[10px]">📷 ${a.photos.length}</span></div>` : `<div class="${mode === 'list' ? 'hidden' : 'h-20'} bg-warm/40 flex items-center justify-center text-2xl">${dom.icon}</div>`}
+          <div class="p-3 flex-1 flex flex-col gap-1.5">
+            <div class="flex flex-wrap gap-1">
+              <span class="px-2 py-0.5 rounded-full bg-warm text-[10px] font-medium">${dom.icon} ${dom.name}</span>
+              ${a.subcat ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px]">${a.subcat}</span>` : ''}
             </div>
-            ${photos.length > 1 ? `<div class="px-3 pt-2 flex gap-1.5 overflow-x-auto no-scrollbar">
-              ${photos.map((p, idx) => `<img src="${p.data}" onclick="event.stopPropagation();openLightbox('${p.data}','${(p.caption || a.title).replace(/'/g, "\\'")}')" class="w-10 h-10 rounded-lg object-cover border border-clay shrink-0 cursor-zoom-in" title="點擊放大第 ${idx + 1} 張" />`).join('')}
-            </div>` : ''}
-            <div class="p-3.5 flex-1 flex flex-col gap-2">
-              <div class="flex items-start justify-between gap-2 cursor-pointer" onclick="openDetailModal('${a.id}')">
-                <h3 class="font-bold text-sm sm:text-base text-slateInk leading-snug">${a.title}</h3>
-                <span class="px-2 py-0.5 rounded-full bg-warm text-[11px] font-semibold text-stone-600 shrink-0">${a.age || '不限'}</span>
-              </div>
-              <p class="text-xs text-stone-600 line-clamp-2">${a.goal || '尚未填寫訓練目標'}</p>
-              <div class="flex flex-wrap gap-1">
-                ${(a.tags || []).map(t => `<button type="button" onclick="filterByTag('${t}')" class="px-2 py-0.5 rounded-full bg-sage/10 text-sage text-[11px] font-semibold hover:bg-sage/20">#${t}</button>`).join('')}
-              </div>
-              ${variants.length ? `<div class="pt-1 border-t border-clay/50">
-                <button type="button" onclick="toggleCardVariants('var-${a.id}')" class="text-xs font-bold text-terra hover:underline">🌿 延伸玩法（${variants.length}）▾</button>
-                <div id="var-${a.id}" class="hidden mt-1.5 space-y-1">
-                  ${variants.map(v => `<div class="text-[11px] bg-cream rounded-xl px-2.5 py-1.5 border border-clay/60"><strong>${v.title}</strong>：${v.desc || ''}</div>`).join('')}
-                </div>
-              </div>` : ''}
-            </div>
-          </article>`;
-        }).join('')}
-      </div>`;
+            <h3 class="font-bold text-sm leading-snug">${a.title}</h3>
+            ${a.goal && mode !== 'thumb' ? `<p class="text-xs text-stone-500 line-clamp-2">${a.goal}</p>` : ''}
+            ${strip.length && mode === 'card' ? `<div class="flex gap-1 pt-1 overflow-x-auto no-scrollbar">${strip.map(p => `<img src="${p.data}" onclick="event.stopPropagation();openLightbox('${p.data}')" class="w-10 h-10 rounded-lg object-cover ${p.pos === 'top' ? 'object-top' : p.pos === 'bottom' ? 'object-bottom' : 'object-center'} border border-clay/50 shrink-0" />`).join('')}</div>` : ''}
+            ${a.variants?.length && mode === 'card' ? `<div class="mt-auto pt-1.5 text-[11px] text-terra font-medium">🌳 ${a.variants.length} 種延伸玩法</div>` : ''}
+          </div>
+        </article>`;
+      }).join('');
     }
 
-    function toggleCardVariants(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.toggle('hidden');
-    }
-
-    function openLightbox(src, caption = '') {
+    function openLightbox(src) {
       document.getElementById('lightboxImg').src = src;
-      document.getElementById('lightboxCaption').textContent = caption;
       document.getElementById('lightboxModal').classList.remove('hidden');
     }
 
-    function closeLightbox() {
-      document.getElementById('lightboxModal').classList.add('hidden');
-    }
-
-    function openDetailModal(id) {
-      const a = activities.find(x => x.id === id);
-      if (!a) return;
-      const dom = DOMAINS.find(d => d.id === a.domain);
-      document.getElementById('detailBadges').innerHTML = `
-        <span class="px-2.5 py-0.5 rounded-full bg-sage/15 text-sage text-xs font-bold">${dom ? dom.icon + ' ' + dom.name : a.domain}</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-warm text-stone-700 text-xs font-semibold">${a.subcat || '未分類'}</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-terra/15 text-terra text-xs font-semibold">${a.age || '不限年齡'}</span>`;
-      document.getElementById('detailTitle').textContent = a.title;
-
-      const photosHtml = (a.photos || []).length
-        ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${a.photos.map(p => `<figure class="space-y-1"><img src="${p.data}" onclick="openLightbox('${p.data}','${(p.caption || a.title).replace(/'/g, "\\'")}')" class="w-full h-28 object-cover rounded-xl border border-clay cursor-zoom-in" />${p.caption ? `<figcaption class="text-[11px] text-stone-500">${p.caption}</figcaption>` : ''}</figure>`).join('')}</div>`
-        : '';
-
-      const varsHtml = (a.variants || []).length
-        ? `<div class="space-y-2"><h3 class="font-bold text-slateInk">🌿 延伸玩法／桌遊玩法</h3>${a.variants.map(v => `
-          <div class="p-3 rounded-2xl bg-cream border border-clay space-y-2">
-            <div class="font-bold text-sm text-terra">${v.title}</div>
-            <p class="text-xs text-stone-600">${v.desc || ''}</p>
-            ${(v.settingPhotos || []).length ? `<div class="flex flex-wrap gap-2">${v.settingPhotos.map(sp => `<img src="${sp}" onclick="openLightbox('${sp}','${v.title} Setting')" class="w-16 h-16 rounded-xl object-cover border border-clay cursor-zoom-in" />`).join('')}</div>` : ''}
-          </div>`).join('')}</div>`
-        : '';
-
-      document.getElementById('detailBody').innerHTML = `
-        ${photosHtml}
-        <div class="p-3 rounded-2xl bg-cream border border-clay">
-          <div class="text-xs font-bold text-stone-500 mb-1">訓練目標</div>
-          <p class="text-sm">${a.goal || '尚未填寫'}</p>
-        </div>
-        ${varsHtml}`;
-
-      document.getElementById('detailEditBtn').onclick = () => { closeDetailModal(); openActivityModal(a.id); };
-      document.getElementById('detailDeleteBtn').onclick = () => deleteActivity(a.id);
-      document.getElementById('detailModal').classList.remove('hidden');
-    }
-
-    function closeDetailModal() {
-      document.getElementById('detailModal').classList.add('hidden');
-    }
-
-    function openActivityModal(editId = '') {
+    // --- 活動新增/編輯彈窗 ---
+    function openActivityModal(id = null) {
+      document.getElementById('actId').value = id || '';
       const domSel = document.getElementById('actDomain');
-      domSel.innerHTML = DOMAINS.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
-      const editing = editId ? activities.find(a => a.id === editId) : null;
+      domSel.innerHTML = state.domains.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
 
-      document.getElementById('activityModalTitle').textContent = editing ? '編輯活動／教具' : '新增活動／教具';
-      document.getElementById('actId').value = editing ? editing.id : '';
-      document.getElementById('actTitle').value = editing ? editing.title : '';
-      document.getElementById('actAge').value = editing ? editing.age || '' : '';
-      document.getElementById('actGoal').value = editing ? editing.goal || '' : '';
-      document.getElementById('actTags').value = editing ? (editing.tags || []).join(', ') : '';
-      domSel.value = editing ? editing.domain : currentDomain;
-      populateSubcatSelect(domSel.value, editing ? editing.subcat : '');
-
-      tempPhotos = editing ? JSON.parse(JSON.stringify(editing.photos || [])) : [];
-      tempVariants = editing ? JSON.parse(JSON.stringify(editing.variants || [])) : [];
+      if (id) {
+        const a = state.activities.find(x => x.id === id);
+        if (!a) return;
+        document.getElementById('activityModalTitle').textContent = '編輯活動';
+        document.getElementById('actTitle').value = a.title || '';
+        domSel.value = a.domain || state.domains[0].id;
+        populateSubcatSelect(a.subcat || '');
+        document.getElementById('actAge').value = a.age || '';
+        document.getElementById('actTags').value = (a.tags || []).join(', ');
+        document.getElementById('actGoal').value = a.goal || '';
+        tempPhotos = JSON.parse(JSON.stringify(a.photos || []));
+        tempVariants = JSON.parse(JSON.stringify(a.variants || []));
+      } else {
+        document.getElementById('activityModalTitle').textContent = '新增活動';
+        document.getElementById('actTitle').value = '';
+        domSel.value = state.uiPrefs.activeDomain === 'all' ? state.domains[0].id : state.uiPrefs.activeDomain;
+        populateSubcatSelect();
+        document.getElementById('actAge').value = '';
+        document.getElementById('actTags').value = '';
+        document.getElementById('actGoal').value = '';
+        tempPhotos = [];
+        tempVariants = [];
+      }
       renderPhotosEditor();
       renderVariantsEditor();
       document.getElementById('activityModal').classList.remove('hidden');
@@ -1050,36 +684,18 @@
       document.getElementById('activityModal').classList.add('hidden');
     }
 
-    function populateSubcatSelect(domainId, selected = '') {
+    function populateSubcatSelect(selected = '') {
+      const domId = document.getElementById('actDomain').value;
       const sel = document.getElementById('actSubcat');
-      const list = customCategories[domainId] || ['未分類'];
-      sel.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('');
+      const list = state.categories[domId] || [];
+      sel.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
       if (selected && list.includes(selected)) sel.value = selected;
-    }
-
-    function compressImage(file, maxWidth = 560, quality = 0.62) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
     }
 
     async function handlePhotoUpload(e) {
       const files = Array.from(e.target.files || []);
       for (const f of files) {
-        const data = await compressImage(f, 560, 0.62);
+        const data = await compressImage(f, 640, 0.65);
         tempPhotos.push({ data, caption: '' });
       }
       e.target.value = '';
@@ -1088,20 +704,51 @@
 
     function renderPhotosEditor() {
       const el = document.getElementById('photosEditorList');
+      if (!el) return;
       if (!tempPhotos.length) {
         el.innerHTML = '<p class="text-[11px] text-stone-400">尚未上傳照片</p>';
         return;
       }
       el.innerHTML = tempPhotos.map((p, idx) => `
         <div class="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-clay">
-          <img src="${p.data}" class="w-12 h-12 rounded-lg object-cover shrink-0" />
-          <input type="text" value="${(p.caption || '').replace(/"/g, '&quot;')}" oninput="window.tempPhotos[${idx}].caption=this.value" placeholder="說明（如：盒裝封面／步驟1）" class="flex-1 px-2 py-1 text-xs rounded-lg bg-cream border border-clay/60" />
-          <button type="button" onclick="window.tempPhotos.splice(${idx},1);renderPhotosEditor()" class="px-2 py-1 text-rose-600 text-xs font-bold">✕</button>
+          <div class="flex flex-col gap-0.5 shrink-0">
+            <button type="button" onclick="movePhotoOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-warm hover:bg-clay/60 disabled:opacity-30 text-[10px] font-bold leading-none">↑</button>
+            <button type="button" onclick="movePhotoOrder(${idx}, 1)" ${idx === tempPhotos.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-warm hover:bg-clay/60 disabled:opacity-30 text-[10px] font-bold leading-none">↓</button>
+          </div>
+          <div class="relative shrink-0">
+            <img src="${p.data}" class="w-12 h-12 rounded-lg object-cover ${p.pos === 'top' ? 'object-top' : p.pos === 'bottom' ? 'object-bottom' : 'object-center'}" />
+            ${idx === 0 ? `<span class="absolute -top-1.5 -left-1.5 px-1 rounded bg-sage text-white text-[9px] font-bold">封面</span>` : ''}
+          </div>
+          <div class="flex-1 flex flex-col gap-1 min-w-0">
+            <input type="text" value="${(p.caption || '').replace(/"/g, '&quot;')}" oninput="tempPhotos[${idx}].caption=this.value" placeholder="說明（如：盒裝封面／步驟1）" class="w-full px-2 py-1 text-xs rounded-lg bg-cream border border-clay/60" />
+            <div class="flex items-center gap-1 text-[10px] text-stone-500">
+              <span>縮圖位置：</span>
+              <button type="button" onclick="setPhotoPos(${idx}, 'top')" class="px-1.5 py-0.5 rounded border ${p.pos === 'top' ? 'bg-sage text-white border-sage' : 'bg-white border-clay'}">置頂</button>
+              <button type="button" onclick="setPhotoPos(${idx}, 'center')" class="px-1.5 py-0.5 rounded border ${(!p.pos || p.pos === 'center') ? 'bg-sage text-white border-sage' : 'bg-white border-clay'}">置中</button>
+              <button type="button" onclick="setPhotoPos(${idx}, 'bottom')" class="px-1.5 py-0.5 rounded border ${p.pos === 'bottom' ? 'bg-sage text-white border-sage' : 'bg-white border-clay'}">置底</button>
+            </div>
+          </div>
+          <button type="button" onclick="tempPhotos.splice(${idx},1);renderPhotosEditor()" class="px-2 py-1 text-rose-600 text-xs font-bold">✕</button>
         </div>`).join('');
     }
 
+    function setPhotoPos(idx, pos) {
+      if (!tempPhotos[idx]) return;
+      tempPhotos[idx].pos = pos;
+      renderPhotosEditor();
+    }
+
+    function movePhotoOrder(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= tempPhotos.length) return;
+      const tmp = tempPhotos[idx];
+      tempPhotos[idx] = tempPhotos[target];
+      tempPhotos[target] = tmp;
+      renderPhotosEditor();
+    }
+
     function addVariantRow() {
-      tempVariants.push({ title: `玩法 ${tempVariants.length + 1}`, desc: '', settingPhotos: [] });
+      tempVariants.push({ name: `玩法 ${tempVariants.length + 1}`, note: '', settingPhotos: [] });
       renderVariantsEditor();
     }
 
@@ -1109,8 +756,8 @@
       const files = Array.from(e.target.files || []);
       if (!tempVariants[vIdx].settingPhotos) tempVariants[vIdx].settingPhotos = [];
       for (const f of files) {
-        const imgData = await compressImage(f, 560, 0.62);
-        tempVariants[vIdx].settingPhotos.push(imgData);
+        const data = await compressImage(f, 560, 0.62);
+        tempVariants[vIdx].settingPhotos.push(data);
       }
       e.target.value = '';
       renderVariantsEditor();
@@ -1118,489 +765,527 @@
 
     function renderVariantsEditor() {
       const el = document.getElementById('variantsEditorList');
+      if (!el) return;
       if (!tempVariants.length) {
-        el.innerHTML = '<p class="text-[11px] text-stone-400">點擊「＋ 新增玩法」即可建立玩法 1、玩法 2...</p>';
+        el.innerHTML = '<p class="text-[11px] text-stone-400">尚未新增延伸玩法</p>';
         return;
       }
       el.innerHTML = tempVariants.map((v, idx) => `
-        <div class="bg-white p-2.5 rounded-2xl border border-clay space-y-2">
-          <div class="flex gap-2">
-            <input type="text" value="${(v.title || '').replace(/"/g, '&quot;')}" oninput="window.tempVariants[${idx}].title=this.value" placeholder="玩法名稱" class="flex-1 px-2 py-1 text-xs font-bold rounded-lg bg-cream border border-clay/60" />
-            <button type="button" onclick="window.tempVariants.splice(${idx},1);renderVariantsEditor()" class="px-2 py-1 text-rose-600 text-xs font-bold">刪除</button>
+        <div class="bg-white p-2.5 rounded-xl border border-clay space-y-2">
+          <div class="flex gap-2 items-center">
+            <input type="text" value="${(v.name || '').replace(/"/g, '&quot;')}" oninput="tempVariants[${idx}].name=this.value" placeholder="玩法名稱" class="flex-1 px-2 py-1 text-xs font-semibold rounded-lg bg-cream border border-clay/60" />
+            <button type="button" onclick="tempVariants.splice(${idx},1);renderVariantsEditor()" class="text-rose-600 text-xs font-bold px-1">✕</button>
           </div>
-          <textarea rows="2" oninput="window.tempVariants[${idx}].desc=this.value" placeholder="玩法步驟或目標說明..." class="w-full px-2 py-1 text-xs rounded-lg bg-cream border border-clay/60">${v.desc || ''}</textarea>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="px-2 py-1 rounded-lg bg-warm border border-clay text-[11px] font-semibold cursor-pointer hover:bg-clay/50">
-              📷 新增此玩法照片
+          <textarea rows="2" oninput="tempVariants[${idx}].note=this.value" placeholder="玩法說明與規則..." class="w-full px-2 py-1 text-xs rounded-lg bg-cream border border-clay/60">${v.note || ''}</textarea>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="px-2 py-1 rounded-lg bg-warm border border-clay text-[11px] cursor-pointer">
+              ＋ Setting 照片
               <input type="file" accept="image/*" multiple onchange="handleVariantSettingPhoto(event, ${idx})" class="hidden" />
             </label>
-            ${(v.settingPhotos || []).map((sp, sIdx) => `
-              <div class="relative">
-                <img src="${sp}" class="w-10 h-10 rounded-lg object-cover border border-clay" />
-                <button type="button" onclick="window.tempVariants[${idx}].settingPhotos.splice(${sIdx},1);renderVariantsEditor()" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] leading-none">×</button>
-              </div>`).join('')}
+            ${(v.settingPhotos || []).map((img, pIdx) => `<div class="relative"><img src="${img}" class="w-10 h-10 rounded-lg object-cover border border-clay" /><button type="button" onclick="tempVariants[${idx}].settingPhotos.splice(${pIdx},1);renderVariantsEditor()" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px]">×</button></div>`).join('')}
           </div>
         </div>`).join('');
     }
 
-    function saveActivity(e) {
-      e.preventDefault();
-      const id = document.getElementById('actId').value || `act-${Date.now()}`;
-      const tags = document.getElementById('actTags').value.split(',').map(s => s.trim()).filter(Boolean);
-      const item = {
+    function saveActivity() {
+      const title = document.getElementById('actTitle').value.trim();
+      if (!title) { showToast('請填寫活動名稱'); return; }
+      const id = document.getElementById('actId').value || ('act_' + Date.now());
+      const obj = {
         id,
-        title: document.getElementById('actTitle').value.trim(),
-        age: document.getElementById('actAge').value.trim(),
+        title,
         domain: document.getElementById('actDomain').value,
         subcat: document.getElementById('actSubcat').value,
+        age: document.getElementById('actAge').value.trim(),
+        tags: document.getElementById('actTags').value.split(',').map(s => s.trim()).filter(Boolean),
         goal: document.getElementById('actGoal').value.trim(),
-        tags,
         photos: tempPhotos,
         variants: tempVariants
       };
-      const idx = activities.findIndex(a => a.id === id);
-      if (idx >= 0) activities[idx] = item;
-      else activities.unshift(item);
-
-      saveStorage();
+      const idx = state.activities.findIndex(x => x.id === id);
+      if (idx >= 0) state.activities[idx] = obj;
+      else state.activities.unshift(obj);
+      persistState();
       closeActivityModal();
-      renderContent();
-      showToast('已儲存活動並自動同步');
+      renderActivities();
+      showToast('已儲存活動');
     }
 
-    function deleteActivity(id) {
-      activities = activities.filter(a => a.id !== id);
-      saveStorage();
-      closeDetailModal();
-      renderContent();
-      showToast('已刪除活動');
+    function openDetailModal(id) {
+      const a = state.activities.find(x => x.id === id);
+      if (!a) return;
+      const dom = state.domains.find(x => x.id === a.domain) || { name: a.domain, icon: '📌' };
+      document.getElementById('detailBadges').innerHTML = `
+        <span class="px-2 py-0.5 rounded-full bg-warm text-[11px] font-medium">${dom.icon} ${dom.name}</span>
+        ${a.subcat ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px]">${a.subcat}</span>` : ''}
+        ${a.age ? `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px]">${a.age}</span>` : ''}`;
+      document.getElementById('detailTitle').textContent = a.title;
+      document.getElementById('detailBody').innerHTML = `
+        ${a.goal ? `<div class="p-3 rounded-xl bg-white border border-clay/60"><div class="font-bold text-xs mb-1">🎯 治療目標</div><p class="whitespace-pre-line text-stone-700">${a.goal}</p></div>` : ''}
+        ${a.photos?.length ? `<div class="space-y-2"><div class="font-bold text-xs">📷 活動照片（點擊放大）</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${a.photos.map(p => `<div class="bg-white rounded-xl border border-clay/60 overflow-hidden"><img src="${p.data}" onclick="openLightbox('${p.data}')" class="w-full h-32 object-cover cursor-zoom-in" />${p.caption ? `<div class="p-1.5 text-[11px] text-stone-600">${p.caption}</div>` : ''}</div>`).join('')}</div></div>` : ''}
+        ${a.variants?.length ? `<div class="space-y-2"><div class="font-bold text-xs">🌳 延伸玩法 / 多玩法</div>${a.variants.map(v => `<div class="p-3 rounded-xl bg-white border border-clay/60 space-y-1.5"><div class="font-bold text-terra">${v.name}</div>${v.note ? `<p class="text-xs text-stone-600 whitespace-pre-line">${v.note}</p>` : ''}${v.settingPhotos?.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${v.settingPhotos.map(img => `<img src="${img}" onclick="openLightbox('${img}')" class="w-16 h-16 rounded-lg object-cover border border-clay cursor-zoom-in" />`).join('')}</div>` : ''}</div>`).join('')}</div>` : ''}`;
+      document.getElementById('detailEditBtn').onclick = () => {
+        document.getElementById('detailModal').classList.add('hidden');
+        openActivityModal(id);
+      };
+      document.getElementById('detailDeleteBtn').onclick = () => {
+        state.activities = state.activities.filter(x => x.id !== id);
+        persistState();
+        document.getElementById('detailModal').classList.add('hidden');
+        renderActivities();
+        showToast('已刪除活動');
+      };
+      document.getElementById('detailModal').classList.remove('hidden');
     }
 
+    // --- 領域與細項管理 ---
     function openCategoryModal() {
-      const sel = document.getElementById('catManagerDomain');
-      sel.innerHTML = DOMAINS.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
-      sel.value = currentDomain;
-      switchCatManagerTab('sub');
-      renderCategoryManagerList();
       renderDomainManagerList();
+      const sel = document.getElementById('catManagerDomain');
+      sel.innerHTML = state.domains.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
+      renderCategoryManagerList();
       document.getElementById('categoryModal').classList.remove('hidden');
     }
-
     function closeCategoryModal() {
       document.getElementById('categoryModal').classList.add('hidden');
     }
-
-    function renderCategoryManagerList() {
-      const dom = document.getElementById('catManagerDomain').value;
-      const list = customCategories[dom] || [];
-      const el = document.getElementById('catManagerList');
-      if (!list.length) {
-        el.innerHTML = '<p class="text-xs text-stone-400">目前沒有細項，請在下方新增。</p>';
-        return;
-      }
-      el.innerHTML = list.map((sub, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-cream px-3 py-2 rounded-xl border border-clay text-sm">
-          <span>${sub}</span>
-          <div class="flex gap-1.5">
-            <button type="button" onclick="renameSubcategory('${dom}', ${idx})" class="text-xs text-sage font-semibold">改名</button>
-            <button type="button" onclick="deleteSubcategory('${dom}', ${idx})" class="text-xs text-rose-600 font-semibold">刪除</button>
-          </div>
-        </div>`).join('');
-    }
-
-    function addSubcategory() {
-      const dom = document.getElementById('catManagerDomain').value;
-      const input = document.getElementById('newSubcatInput');
-      const name = input.value.trim();
-      if (!name) return;
-      if (!customCategories[dom]) customCategories[dom] = [];
-      if (customCategories[dom].includes(name)) return showToast('已有相同名稱的細項');
-      customCategories[dom].push(name);
-      input.value = '';
-      saveStorage();
-      renderCategoryManagerList();
-      renderSubcategories();
-      showToast('已新增分類細項');
-    }
-
-    function renameSubcategory(dom, idx) {
-      const oldName = customCategories[dom][idx];
-      const next = prompt('輸入新的細項名稱：', oldName);
-      if (!next || !next.trim() || next.trim() === oldName) return;
-      const trimmed = next.trim();
-      customCategories[dom][idx] = trimmed;
-      activities.forEach(a => { if (a.domain === dom && a.subcat === oldName) a.subcat = trimmed; });
-      if (currentDomain === dom && currentSubcat === oldName) currentSubcat = trimmed;
-      saveStorage();
-      renderCategoryManagerList();
-      renderSubcategories();
-      renderContent();
-      showToast('已更新細項名稱');
-    }
-
-    function switchCatManagerTab(tab) {
-      document.getElementById('catSubPane').classList.toggle('hidden', tab !== 'sub');
-      document.getElementById('catDomainPane').classList.toggle('hidden', tab !== 'domain');
-      document.getElementById('catTabSub').className = `flex-1 py-1.5 rounded-lg transition ${tab === 'sub' ? 'bg-white shadow-sm' : 'text-stone-500'}`;
-      document.getElementById('catTabDomain').className = `flex-1 py-1.5 rounded-lg transition ${tab === 'domain' ? 'bg-white shadow-sm' : 'text-stone-500'}`;
-    }
-
     function renderDomainManagerList() {
       const el = document.getElementById('domainManagerList');
-      el.innerHTML = DOMAINS.map((d, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-cream px-3 py-2 rounded-xl border border-clay text-sm">
-          <span>${d.icon} ${d.name}</span>
-          <div class="flex gap-1.5">
-            <button type="button" onclick="renameDomain(${idx})" class="text-xs text-sage font-semibold">改名</button>
-            ${DOMAINS.length > 1 ? `<button type="button" onclick="deleteDomain(${idx})" class="text-xs text-rose-600 font-semibold">刪除</button>` : ''}
-          </div>
-        </div>`).join('');
+      el.innerHTML = state.domains.map(d => `<div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-clay">
+        <span>${d.icon}</span>
+        <input type="text" value="${d.name}" onchange="renameDomain('${d.id}', this.value)" class="flex-1 bg-transparent text-xs font-medium focus:outline-none" />
+        <button type="button" onclick="deleteDomain('${d.id}')" class="text-rose-600 text-xs px-1">刪除</button>
+      </div>`).join('');
     }
-
     function addDomain() {
-      const icon = document.getElementById('newDomainIconInput').value.trim() || '📌';
-      const name = document.getElementById('newDomainNameInput').value.trim();
+      const name = document.getElementById('newDomainName').value.trim();
+      const icon = document.getElementById('newDomainIcon').value.trim() || '⭐';
       if (!name) return;
-      const id = `dom-${Date.now()}`;
-      DOMAINS.push({ id, name, icon });
-      customCategories[id] = ['未分類'];
-      document.getElementById('newDomainNameInput').value = '';
-      saveStorage();
+      const id = 'dom_' + Date.now();
+      state.domains.push({ id, name, icon });
+      state.categories[id] = ['預設細項'];
+      document.getElementById('newDomainName').value = '';
+      persistState();
       renderDomainTabs();
-      renderDomainManagerList();
-      const sel = document.getElementById('catManagerDomain');
-      sel.innerHTML = DOMAINS.map(d => `<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
-      showToast('已新增主要領域');
+      openCategoryModal();
     }
-
-    function renameDomain(idx) {
-      const d = DOMAINS[idx];
-      const next = prompt('輸入新的主要領域名稱：', d.name);
-      if (!next || !next.trim()) return;
-      d.name = next.trim();
-      saveStorage();
+    function renameDomain(id, name) {
+      const d = state.domains.find(x => x.id === id);
+      if (d && name.trim()) {
+        d.name = name.trim();
+        persistState();
+        renderDomainTabs();
+      }
+    }
+    function deleteDomain(id) {
+      if (state.domains.length <= 1) { showToast('至少需保留一個領域'); return; }
+      state.domains = state.domains.filter(x => x.id !== id);
+      if (state.uiPrefs.activeDomain === id) state.uiPrefs.activeDomain = 'all';
+      persistState();
       renderDomainTabs();
-      renderDomainManagerList();
-      const sel = document.getElementById('catManagerDomain');
-      sel.innerHTML = DOMAINS.map(x => `<option value="${x.id}">${x.icon} ${x.name}</option>`).join('');
-      renderContent();
+      openCategoryModal();
     }
-
-    function deleteDomain(idx) {
-      if (DOMAINS.length <= 1) return;
-      const target = DOMAINS[idx];
-      if (!confirm(`確定刪除主要領域「${target.name}」？相關活動將移至「${DOMAINS[idx === 0 ? 1 : 0].name}」。`)) return;
-      const fallback = DOMAINS[idx === 0 ? 1 : 0].id;
-      DOMAINS.splice(idx, 1);
-      activities.forEach(a => { if (a.domain === target.id) a.domain = fallback; });
-      if (currentDomain === target.id) currentDomain = fallback;
-      saveStorage();
-      renderDomainTabs();
-      renderSubcategories();
-      renderDomainManagerList();
-      const sel = document.getElementById('catManagerDomain');
-      sel.innerHTML = DOMAINS.map(x => `<option value="${x.id}">${x.icon} ${x.name}</option>`).join('');
-      renderContent();
+    function renderCategoryManagerList() {
+      const domId = document.getElementById('catManagerDomain').value;
+      const list = state.categories[domId] || [];
+      document.getElementById('categoryManagerList').innerHTML = list.map((c, idx) => `<div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-clay">
+        <input type="text" value="${c}" onchange="renameSubcategory('${domId}', ${idx}, this.value)" class="flex-1 bg-transparent text-xs focus:outline-none" />
+        <button type="button" onclick="deleteSubcategory('${domId}', ${idx})" class="text-rose-600 text-xs px-1">刪除</button>
+      </div>`).join('');
     }
-
-    function deleteSubcategory(dom, idx) {
-      const target = customCategories[dom][idx];
-      customCategories[dom].splice(idx, 1);
-      activities.forEach(a => { if (a.domain === dom && a.subcat === target) a.subcat = '未分類'; });
-      saveStorage();
+    function addSubcategory() {
+      const domId = document.getElementById('catManagerDomain').value;
+      const val = document.getElementById('newSubcatName').value.trim();
+      if (!val) return;
+      if (!state.categories[domId]) state.categories[domId] = [];
+      state.categories[domId].push(val);
+      document.getElementById('newSubcatName').value = '';
+      persistState();
       renderCategoryManagerList();
-      renderSubcategories();
-      renderContent();
+      renderSubcatChips();
+    }
+    function renameSubcategory(domId, idx, val) {
+      if (!val.trim()) return;
+      state.categories[domId][idx] = val.trim();
+      persistState();
+      renderSubcatChips();
+    }
+    function deleteSubcategory(domId, idx) {
+      state.categories[domId].splice(idx, 1);
+      persistState();
+      renderCategoryManagerList();
+      renderSubcatChips();
     }
 
+    // --- 感統畫布圖庫 ---
     function getAllPaletteItems() {
-      const builtins = BUILTIN_ITEMS
-        .filter(i => !deletedBuiltinIds.includes(i.id))
-        .map(i => renamedBuiltins[i.id] ? { ...i, name: renamedBuiltins[i.id] } : i);
-      return [...builtins, ...customItems];
+      const builtins = BUILTIN_ITEMS.filter(i => !state.deletedBuiltins.includes(i.id)).map(i => ({ ...i, name: state.renamedBuiltins[i.id] || i.name, builtin: true }));
+      return [...builtins, ...state.customItems];
     }
-
     function renderPalette() {
-      const grid = document.getElementById('paletteGrid');
-      const sz = uiPrefs.iconSize === 'sm' ? 'h-10' : uiPrefs.iconSize === 'lg' ? 'h-16' : 'h-12';
-      grid.innerHTML = getAllPaletteItems().map(item => `
-        <div class="relative group p-2 rounded-2xl bg-cream hover:bg-warm border border-clay flex flex-col items-center gap-1 transition">
-          <div class="absolute top-1 right-1 hidden group-hover:flex gap-1 z-10">
-            <button type="button" onclick="event.stopPropagation();renamePaletteItem('${item.id}')" class="w-5 h-5 rounded-md bg-white border border-clay text-[10px] hover:bg-sage hover:text-white" title="編輯名稱">✎</button>
-            <button type="button" onclick="event.stopPropagation();deletePaletteItem('${item.id}')" class="w-5 h-5 rounded-md bg-white border border-clay text-[10px] text-rose-600 hover:bg-rose-600 hover:text-white" title="刪除圖示">✕</button>
-          </div>
-          <button type="button" onclick="addItemToCanvas('${item.id}')" class="w-full flex flex-col items-center gap-1">
-            <div class="w-full ${sz} flex items-center justify-center">
-              ${item.photo ? `<img src="${item.photo}" class="max-h-full max-w-full rounded-lg object-contain" />` : item.svg}
-            </div>
-            <span class="text-[11px] font-semibold text-slateInk truncate w-full text-center">${item.name}</span>
-          </button>
+      const el = document.getElementById('paletteGrid');
+      if (!el) return;
+      el.innerHTML = getAllPaletteItems().map(it => `
+        <div class="group relative flex flex-col items-center justify-center w-[72px] p-1.5 rounded-xl bg-white border border-clay/70 hover:border-terra hover:shadow-sm cursor-pointer transition" onclick="addItemToCanvas('${it.id}')">
+          <div class="w-11 h-11 flex items-center justify-center pointer-events-none">${it.photo ? `<img src="${it.photo}" class="w-full h-full object-contain" />` : it.svg}</div>
+          <span class="text-[10px] text-center leading-tight mt-0.5 line-clamp-2">${it.name}</span>
+          <button type="button" onclick="event.stopPropagation();deletePaletteItem('${it.id}', ${!!it.builtin})" class="hidden group-hover:flex absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] items-center justify-center">×</button>
         </div>`).join('');
     }
-
-    function renamePaletteItem(itemId) {
-      const def = getAllPaletteItems().find(i => i.id === itemId);
-      if (!def) return;
-      const next = prompt('修改器材圖示名稱：', def.name);
-      if (!next || !next.trim()) return;
-      const customIdx = customItems.findIndex(i => i.id === itemId);
-      if (customIdx >= 0) customItems[customIdx].name = next.trim();
-      else renamedBuiltins[itemId] = next.trim();
-      saveStorage();
+    function deletePaletteItem(id, isBuiltin) {
+      if (isBuiltin) state.deletedBuiltins.push(id);
+      else state.customItems = state.customItems.filter(x => x.id !== id);
+      persistState();
       renderPalette();
-      showToast('已更新圖示名稱');
     }
-
-    function deletePaletteItem(itemId) {
-      const def = getAllPaletteItems().find(i => i.id === itemId);
-      if (!def) return;
-      if (!confirm(`確定刪除器材圖示「${def.name}」？`)) return;
-      const customIdx = customItems.findIndex(i => i.id === itemId);
-      if (customIdx >= 0) customItems.splice(customIdx, 1);
-      else if (!deletedBuiltinIds.includes(itemId)) deletedBuiltinIds.push(itemId);
-      saveStorage();
-      renderPalette();
-      showToast('已刪除圖示');
-    }
-
     function openCustomItemModal() {
       document.getElementById('customItemName').value = '';
-      document.getElementById('customShapeLabel').value = '';
-      tempCustomPhoto = '';
-      document.getElementById('customPhotoPreview').innerHTML = '';
-      switchCustomItemTab('photo');
+      document.getElementById('customItemFile').value = '';
       document.getElementById('customItemModal').classList.remove('hidden');
     }
-
-    function closeCustomItemModal() {
+    async function saveCustomItem() {
+      const name = document.getElementById('customItemName').value.trim();
+      if (!name) { showToast('請輸入器材名稱'); return; }
+      const file = document.getElementById('customItemFile').files?.[0];
+      let photo = null;
+      if (file) photo = await compressImage(file, 320, 0.72);
+      state.customItems.push({
+        id: 'ci_' + Date.now(),
+        name,
+        photo,
+        svg: photo ? '' : `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="14" y="14" width="52" height="52" rx="12" fill="#C97B53"/><text x="40" y="46" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">${name.slice(0,2)}</text></svg>`
+      });
+      persistState();
+      renderPalette();
       document.getElementById('customItemModal').classList.add('hidden');
     }
 
-    function switchCustomItemTab(tab) {
-      customItemMode = tab;
-      document.getElementById('customPhotoPane').classList.toggle('hidden', tab !== 'photo');
-      document.getElementById('customShapePane').classList.toggle('hidden', tab !== 'shape');
-      document.getElementById('customTabPhoto').className = `flex-1 py-1.5 rounded-lg transition ${tab === 'photo' ? 'bg-white shadow-sm' : 'text-stone-500'}`;
-      document.getElementById('customTabShape').className = `flex-1 py-1.5 rounded-lg transition ${tab === 'shape' ? 'bg-white shadow-sm' : 'text-stone-500'}`;
+    // --- 感統畫布操作 ---
+    function saveCanvasState() {
+      canvasHistory.push({
+        items: JSON.parse(JSON.stringify(canvasItems)),
+        strokes: JSON.parse(JSON.stringify(drawStrokes))
+      });
+      if (canvasHistory.length > 30) canvasHistory.shift();
+      canvasRedoStack = [];
     }
-
-    async function handleCustomItemPhoto(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      tempCustomPhoto = await compressImage(f, 240, 0.72);
-      document.getElementById('customPhotoPreview').innerHTML = `<img src="${tempCustomPhoto}" class="w-20 h-20 object-contain rounded-xl border border-clay" />`;
+    function undoCanvasAction() {
+      if (!canvasHistory.length) { showToast('沒有可回復的上一步'); return; }
+      canvasRedoStack.push({
+        items: JSON.parse(JSON.stringify(canvasItems)),
+        strokes: JSON.parse(JSON.stringify(drawStrokes))
+      });
+      const prev = canvasHistory.pop();
+      canvasItems = prev.items;
+      drawStrokes = prev.strokes;
+      selectedCanvasId = null;
+      selectedCanvasIds = [];
+      renderCanvasItems();
+      renderDrawCanvas();
+      showToast('已回復上一步');
     }
-
-    function saveCustomItem() {
-      const name = document.getElementById('customItemName').value.trim();
-      if (!name) return showToast('請輸入器材名稱');
-      const id = `custom-${Date.now()}`;
-      if (customItemMode === 'photo') {
-        if (!tempCustomPhoto) return showToast('請先上傳照片');
-        customItems.push({ id, name, photo: tempCustomPhoto });
-      } else {
-        const shape = document.getElementById('customShapeType').value;
-        const color = document.getElementById('customShapeColor').value;
-        const label = document.getElementById('customShapeLabel').value.trim() || name.slice(0, 2);
-        let body = `<circle cx="40" cy="40" r="28" fill="${color}"/>`;
-        if (shape === 'rect') body = `<rect x="10" y="20" width="60" height="40" rx="10" fill="${color}"/>`;
-        if (shape === 'square') body = `<rect x="14" y="14" width="52" height="52" rx="6" fill="${color}"/>`;
-        if (shape === 'triangle') body = `<polygon points="40,12 68,66 12,66" fill="${color}"/>`;
-        const svg = `<svg viewBox="0 0 80 80" class="w-full h-full">${body}<text x="40" y="45" text-anchor="middle" fill="#fff" font-size="16" font-weight="bold">${label}</text></svg>`;
-        customItems.push({ id, name, svg });
-      }
-      saveStorage();
-      renderPalette();
-      closeCustomItemModal();
-      showToast('已加入器材庫');
+    function redoCanvasAction() {
+      if (!canvasRedoStack.length) { showToast('沒有可恢復的下一步'); return; }
+      canvasHistory.push({
+        items: JSON.parse(JSON.stringify(canvasItems)),
+        strokes: JSON.parse(JSON.stringify(drawStrokes))
+      });
+      const next = canvasRedoStack.pop();
+      canvasItems = next.items;
+      drawStrokes = next.strokes;
+      selectedCanvasId = null;
+      selectedCanvasIds = [];
+      renderCanvasItems();
+      renderDrawCanvas();
+      showToast('已恢復下一步');
     }
-
     function addItemToCanvas(itemId) {
-      const def = getAllPaletteItems().find(i => i.id === itemId);
-      if (!def) return;
+      const it = getAllPaletteItems().find(x => x.id === itemId);
+      if (!it) return;
       saveCanvasState();
-      const obj = {
-        uid: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        itemId: def.id,
-        name: def.name,
-        photo: def.photo || '',
-        svg: def.svg || '',
-        x: 120 + Math.random() * 140,
-        y: 120 + Math.random() * 100,
+      const board = document.getElementById('canvasBoard');
+      const uid = 'u_' + Date.now() + Math.floor(Math.random() * 100);
+      canvasItems.push({
+        uid,
+        name: it.name,
+        svg: it.svg || '',
+        photo: it.photo || '',
+        x: (board.clientWidth || 360) / 2 + (Math.random() * 40 - 20),
+        y: (board.clientHeight || 360) / 2 + (Math.random() * 40 - 20),
+        rotation: 0,
         scaleX: 1,
         scaleY: 1,
-        rotation: 0,
         flipX: 1,
-        level: 1,
         z: canvasItems.length + 1
-      };
-      canvasItems.push(obj);
-      selectedCanvasId = obj.uid;
-      renderCanvasItems();
-    }
-
-    function addTextNoteToCanvas() {
-      const text = prompt('請輸入玩法備註或文字標籤：', '這裡放滾筒，雙手撐地往前爬');
-      if (!text || !text.trim()) return;
-      saveCanvasState();
-      const escaped = text.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const w = Math.max(120, Math.min(340, escaped.length * 16 + 32));
-      const h = 44;
-      const svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="10" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/><text x="${w / 2}" y="${h / 2 + 5}" text-anchor="middle" fill="#422006" font-size="14" font-weight="bold">${escaped}</text></svg>`;
-      const obj = {
-        uid: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        itemId: 'text_note',
-        name: text.trim(),
-        isTextNote: true,
-        text: text.trim(),
-        photo: '',
-        svg,
-        x: 180 + Math.random() * 120,
-        y: 90 + Math.random() * 80,
-        scaleX: Math.max(1.2, Number((w / 80).toFixed(2))),
-        scaleY: 0.7,
-        rotation: 0,
-        flipX: 1,
-        level: 1,
-        z: canvasItems.length + 1
-      };
-      canvasItems.push(obj);
-      selectedCanvasId = obj.uid;
-      renderCanvasItems();
+      });
+      selectedCanvasId = uid;
+      selectedCanvasIds = [uid];
       setCanvasTool('select');
-      showToast('已新增文字備註（雙擊可修改內容）');
+      renderCanvasItems();
     }
-
+    function addTextNoteToCanvas() {
+      saveCanvasState();
+      const board = document.getElementById('canvasBoard');
+      const uid = 't_' + Date.now();
+      const txt = '雙擊編輯備註';
+      canvasItems.push({
+        uid,
+        isText: true,
+        text: txt,
+        svg: `<div class="px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-400 text-amber-950 text-xs font-bold shadow whitespace-nowrap pointer-events-none">${txt}</div>`,
+        x: (board.clientWidth || 360) / 2,
+        y: (board.clientHeight || 360) / 2,
+        rotation: 0, scaleX: 1, scaleY: 1, flipX: 1, z: canvasItems.length + 10
+      });
+      selectedCanvasId = uid;
+      selectedCanvasIds = [uid];
+      renderCanvasItems();
+    }
     function editTextNoteItem(uid) {
-      const it = canvasItems.find(i => i.uid === uid);
-      if (!it || !it.isTextNote) return;
-      const next = prompt('修改文字備註：', it.text || it.name);
-      if (!next || !next.trim()) return;
-      saveCanvasState();
-      it.text = next.trim();
-      it.name = next.trim();
-      const escaped = it.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const w = Math.max(120, Math.min(340, escaped.length * 16 + 32));
-      const h = 44;
-      it.svg = `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="10" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/><text x="${w / 2}" y="${h / 2 + 5}" text-anchor="middle" fill="#422006" font-size="14" font-weight="bold">${escaped}</text></svg>`;
-      it.scaleX = Math.max(1.2, Number((w / 80).toFixed(2)));
-      renderCanvasItems();
-      showToast('已更新文字備註');
-    }
-
-    function recolorSelectedItem(color) {
-      const it = getSelected();
-      if (!it) {
-        showToast('請先點選一個滾筒或器材');
-        return;
+      const it = canvasItems.find(x => x.uid === uid);
+      if (!it || !it.isText) return;
+      const next = prompt('修改文字備註：', it.text || '');
+      if (next !== null) {
+        saveCanvasState();
+        it.text = next;
+        it.svg = `<div class="px-2.5 py-1.5 rounded-lg bg-amber-100 border border-amber-400 text-amber-950 text-xs font-bold shadow whitespace-nowrap pointer-events-none">${next}</div>`;
+        renderCanvasItems();
       }
-      if (it.photo || !it.svg) {
-        showToast('上傳的照片無法直接改色');
-        return;
-      }
-      saveCanvasState();
-      const updated = it.svg
-        .replace(/fill="(?!none|#FAF7F2|#FFFFFF|#fff)[^"]*"/gi, `fill="${color}"`)
-        .replace(/stroke="(?!none|#FAF7F2|#FFFFFF|#fff)[^"]*"/gi, `stroke="${color}"`);
-      it.svg = updated;
-      renderCanvasItems();
-      showToast('已更換器材顏色');
     }
-
     function renderCanvasItems() {
       const layer = document.getElementById('canvasItemsLayer');
+      if (!layer) return;
       const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
       layer.innerHTML = sorted.map(it => {
-        const selected = it.uid === selectedCanvasId;
+        const isPrimary = it.uid === selectedCanvasId;
+        const selected = isPrimary || selectedCanvasIds.includes(it.uid);
         const sx = (it.scaleX ?? 1) * (it.flipX ?? 1);
         const sy = it.scaleY ?? 1;
         return `<div data-uid="${it.uid}" onpointerdown="onItemPointerDown(event, '${it.uid}')" ondblclick="editTextNoteItem('${it.uid}')"
           class="absolute w-20 h-20 cursor-move flex items-center justify-center rounded-xl ${selected ? 'ring-2 ring-terra bg-terra/5' : ''}"
           style="left:${it.x}px; top:${it.y}px; z-index:${it.z}; transform: translate(-50%,-50%) rotate(${it.rotation}deg) scale(${sx}, ${sy});">
           ${it.photo ? `<img src="${it.photo}" class="w-full h-full object-contain pointer-events-none" />` : it.svg}
-          ${selected ? `<div onpointerdown="onRotateHandleDown(event, '${it.uid}')" title="拖曳指標任意轉動方向" class="absolute -top-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-sage border-2 border-white shadow cursor-grab flex items-center justify-center text-[9px] text-white font-bold">↻</div>
+          ${isPrimary && selectedCanvasIds.length <= 1 ? `<div onpointerdown="onRotateHandleDown(event, '${it.uid}')" title="拖曳任意轉動方向" class="absolute -top-7 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-sage border-2 border-white shadow cursor-grab flex items-center justify-center text-[9px] text-white font-bold">↻</div>
           <div onpointerdown="onResizeHandleDown(event, '${it.uid}')" title="拖曳自由縮放長寬" class="absolute -bottom-2.5 -right-2.5 w-4 h-4 rounded-full bg-terra border-2 border-white shadow cursor-nwse-resize"></div>` : ''}
         </div>`;
       }).join('');
     }
-
-    function onRotateHandleDown(e, uid) {
-      e.stopPropagation();
-      rotatingItem = canvasItems.find(i => i.uid === uid);
+    function setCanvasTool(tool) {
+      canvasTool = tool;
+      const dCanvas = document.getElementById('drawCanvas');
+      if (dCanvas) dCanvas.style.pointerEvents = tool === 'select' ? 'none' : 'auto';
+      ['select', 'pen', 'line', 'circle', 'ellipse', 'eraser'].forEach(t => {
+        const btn = document.getElementById('tool' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn');
+        if (btn) btn.className = `px-2.5 py-1.5 rounded-lg border transition ${tool === t ? 'bg-terra text-white border-terra' : 'bg-white border-clay hover:bg-warm'}`;
+      });
     }
-
-    function onResizeHandleDown(e, uid) {
-      e.stopPropagation();
-      const it = canvasItems.find(i => i.uid === uid);
-      if (!it) return;
-      resizingItem = {
-        item: it,
-        startX: e.clientX,
-        startY: e.clientY,
-        origX: it.scaleX ?? 1,
-        origY: it.scaleY ?? 1
-      };
+    function setBrushColor(c) { brushColor = c; }
+    function toggleMultiSelectMode() {
+      multiSelectMode = !multiSelectMode;
+      const btn = document.getElementById('multiSelectToggleBtn');
+      if (btn) btn.className = `px-2.5 py-1.5 rounded-lg border transition ${multiSelectMode ? 'bg-terra text-white border-terra' : 'bg-white border-clay hover:bg-warm'}`;
+      if (!multiSelectMode) {
+        selectedCanvasIds = selectedCanvasId ? [selectedCanvasId] : [];
+        renderCanvasItems();
+      } else {
+        showToast('已開啟多選模式：點擊多個器材即可一起移動或刪除');
+      }
     }
-
     function onItemPointerDown(e, uid) {
       if (canvasTool !== 'select') return;
       e.stopPropagation();
-      selectedCanvasId = uid;
+      if (multiSelectMode || e.shiftKey) {
+        if (selectedCanvasIds.includes(uid)) {
+          selectedCanvasIds = selectedCanvasIds.filter(id => id !== uid);
+          if (selectedCanvasId === uid) selectedCanvasId = selectedCanvasIds[0] || null;
+        } else {
+          if (selectedCanvasId && !selectedCanvasIds.includes(selectedCanvasId)) selectedCanvasIds.push(selectedCanvasId);
+          selectedCanvasIds.push(uid);
+          selectedCanvasId = uid;
+        }
+      } else if (!selectedCanvasIds.includes(uid)) {
+        selectedCanvasIds = [uid];
+        selectedCanvasId = uid;
+      } else {
+        selectedCanvasId = uid;
+      }
       draggingItem = canvasItems.find(i => i.uid === uid);
+      if (!draggingItem) return;
+      saveCanvasState();
       const rect = document.getElementById('canvasBoard').getBoundingClientRect();
       dragOffset.x = e.clientX - rect.left - draggingItem.x;
       dragOffset.y = e.clientY - rect.top - draggingItem.y;
       renderCanvasItems();
     }
-
-    function getDrawPoint(e, canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / (rect.width || 1);
-      const scaleY = canvas.height / (rect.height || 1);
-      return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
-      };
+    function onRotateHandleDown(e, uid) {
+      e.stopPropagation();
+      rotatingItem = canvasItems.find(i => i.uid === uid);
+    }
+    function onResizeHandleDown(e, uid) {
+      e.stopPropagation();
+      resizingItem = canvasItems.find(i => i.uid === uid);
+    }
+    function setOrientationSelected(dir) {
+      const it = canvasItems.find(i => i.uid === selectedCanvasId);
+      if (!it) return;
+      saveCanvasState();
+      it.rotation = dir === 'horizontal' ? 0 : 90;
+      renderCanvasItems();
+    }
+    function bringLayerSelected(delta) {
+      const it = canvasItems.find(i => i.uid === selectedCanvasId);
+      if (!it) return;
+      saveCanvasState();
+      it.z = Math.max(1, it.z + delta * 2);
+      renderCanvasItems();
+    }
+    function flipSelected() {
+      const it = canvasItems.find(i => i.uid === selectedCanvasId);
+      if (!it) return;
+      saveCanvasState();
+      it.flipX = (it.flipX ?? 1) * -1;
+      renderCanvasItems();
+    }
+    function recolorSelectedItem(color) {
+      const it = canvasItems.find(i => i.uid === selectedCanvasId);
+      if (!it || !it.svg) return;
+      saveCanvasState();
+      it.svg = it.svg.replace(/fill="(?!none|#FAF6F0|#F2EAE0|#fff)[^"]+"/g, `fill="${color}"`);
+      renderCanvasItems();
+    }
+    function deleteSelected() {
+      if (selectedCanvasIds.length > 1) {
+        saveCanvasState();
+        canvasItems = canvasItems.filter(i => !selectedCanvasIds.includes(i.uid));
+        selectedCanvasIds = [];
+        selectedCanvasId = null;
+        renderCanvasItems();
+        return;
+      }
+      if (selectedCanvasId) {
+        saveCanvasState();
+        canvasItems = canvasItems.filter(i => i.uid !== selectedCanvasId);
+        selectedCanvasIds = [];
+        selectedCanvasId = null;
+        renderCanvasItems();
+      }
+    }
+    function clearCanvasAll() {
+      if (!canvasItems.length && !drawStrokes.length) return;
+      saveCanvasState();
+      canvasItems = [];
+      drawStrokes = [];
+      selectedCanvasId = null;
+      selectedCanvasIds = [];
+      renderCanvasItems();
+      renderDrawCanvas();
     }
 
-    function initCanvasEvents() {
+    // --- 繪圖 Canvas ---
+    function resizeDrawCanvas() {
       const board = document.getElementById('canvasBoard');
       const dCanvas = document.getElementById('drawCanvas');
-      drawCtx = dCanvas.getContext('2d');
-      resizeDrawCanvas();
+      if (!board || !dCanvas) return;
+      dCanvas.width = board.clientWidth;
+      dCanvas.height = board.clientHeight;
+      renderDrawCanvas();
+    }
+    function renderDrawCanvas() {
+      const dCanvas = document.getElementById('drawCanvas');
+      if (!dCanvas) return;
+      const ctx = dCanvas.getContext('2d');
+      ctx.clearRect(0, 0, dCanvas.width, dCanvas.height);
+      const list = currentStroke ? [...drawStrokes, currentStroke] : drawStrokes;
+      list.forEach(s => {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = s.tool === 'eraser' ? '#FCF9F4' : s.color;
+        ctx.lineWidth = s.tool === 'eraser' ? s.size * 3 : s.size;
+        if (s.tool === 'pen' || s.tool === 'eraser') {
+          ctx.beginPath();
+          s.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+        } else if (s.tool === 'line') {
+          ctx.beginPath();
+          ctx.moveTo(s.x1, s.y1);
+          ctx.lineTo(s.x2, s.y2);
+          ctx.stroke();
+        } else if (s.tool === 'circle') {
+          const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+          ctx.beginPath();
+          ctx.arc(s.x1, s.y1, r, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (s.tool === 'ellipse') {
+          ctx.beginPath();
+          ctx.ellipse((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2, Math.abs(s.x2 - s.x1) / 2, Math.abs(s.y2 - s.y1) / 2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    function bindCanvasEvents() {
+      const board = document.getElementById('canvasBoard');
+      const dCanvas = document.getElementById('drawCanvas');
+      if (!board || !dCanvas) return;
+
+      board.addEventListener('pointerdown', (e) => {
+        if (canvasTool === 'select' && e.target === board) {
+          selectedCanvasId = null;
+          selectedCanvasIds = [];
+          renderCanvasItems();
+        }
+      });
+
+      dCanvas.addEventListener('pointerdown', (e) => {
+        if (canvasTool === 'select') return;
+        const rect = dCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        isDrawing = true;
+        saveCanvasState();
+        const size = Number(document.getElementById('brushSizeInput').value) || 4;
+        currentStroke = { tool: canvasTool, color: brushColor, size, x1: x, y1: y, x2: x, y2: y, points: [{ x, y }] };
+        renderDrawCanvas();
+      });
 
       window.addEventListener('pointermove', (e) => {
-        if (draggingStroke && canvasTool === 'select') {
-          const pt = getDrawPoint(e, dCanvas);
-          const dx = pt.x - strokeDragStart.x;
-          const dy = pt.y - strokeDragStart.y;
-          moveStrokeBy(draggingStroke, dx, dy);
-          strokeDragStart = pt;
-          renderDrawCanvas();
-          return;
-        }
-        if (resizingItem) {
-          const dx = (e.clientX - resizingItem.startX) / 55;
-          const dy = (e.clientY - resizingItem.startY) / 55;
-          resizingItem.item.scaleX = Math.max(0.35, Math.min(3.5, Number((resizingItem.origX + dx).toFixed(2))));
-          resizingItem.item.scaleY = Math.max(0.35, Math.min(3.5, Number((resizingItem.origY + dy).toFixed(2))));
+        const rect = board.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (rotatingItem) {
+          rotatingItem.rotation = Math.atan2(y - rotatingItem.y, x - rotatingItem.x) * 180 / Math.PI + 90;
           renderCanvasItems();
           return;
         }
-        if (rotatingItem) {
-          const rect = board.getBoundingClientRect();
-          const cx = rect.left + rotatingItem.x;
-          const cy = rect.top + rotatingItem.y;
-          const rad = Math.atan2(e.clientY - cy, e.clientX - cx);
-          rotatingItem.rotation = Math.round((rad * 180) / Math.PI + 90);
+        if (resizingItem) {
+          resizingItem.scaleX = Math.max(0.4, Math.min(3.5, Math.abs(x - resizingItem.x) / 40));
+          resizingItem.scaleY = Math.max(0.4, Math.min(3.5, Math.abs(y - resizingItem.y) / 40));
           renderCanvasItems();
           return;
         }
         if (draggingItem && canvasTool === 'select') {
-          const rect = board.getBoundingClientRect();
-          draggingItem.x = e.clientX - rect.left - dragOffset.x;
-          draggingItem.y = e.clientY - rect.top - dragOffset.y;
+          const newX = x - dragOffset.x;
+          const newY = y - dragOffset.y;
+          const dx = newX - draggingItem.x;
+          const dy = newY - draggingItem.y;
+          if (selectedCanvasIds.length > 1 && selectedCanvasIds.includes(draggingItem.uid)) {
+            canvasItems.forEach(it => {
+              if (selectedCanvasIds.includes(it.uid)) { it.x += dx; it.y += dy; }
+            });
+          } else {
+            draggingItem.x = newX;
+            draggingItem.y = newY;
+          }
           renderCanvasItems();
+          return;
+        }
+        if (isDrawing && currentStroke) {
+          currentStroke.x2 = x;
+          currentStroke.y2 = y;
+          if (currentStroke.tool === 'pen' || currentStroke.tool === 'eraser') currentStroke.points.push({ x, y });
+          renderDrawCanvas();
         }
       });
 
@@ -1608,426 +1293,81 @@
         draggingItem = null;
         rotatingItem = null;
         resizingItem = null;
-        if (draggingStroke) {
-          draggingStroke = null;
-        }
-        if (isDrawing) {
+        if (isDrawing && currentStroke) {
           isDrawing = false;
-          baseDrawSnapshot = null;
-          if (currentStroke) {
-            if (currentStroke.type === 'circle' || currentStroke.type === 'ellipse' || currentStroke.type === 'line') {
-              convertShapeToCanvasItem(currentStroke);
-              currentStroke = null;
-              renderDrawCanvas();
-              setCanvasTool('select');
-            } else {
-              drawStrokes.push(currentStroke);
-              selectedStrokeId = currentStroke.id;
-              currentStroke = null;
-              renderDrawCanvas();
-            }
-          }
-          drawCtx.closePath();
-          drawCtx.globalCompositeOperation = 'source-over';
-        }
-      });
-
-      dCanvas.addEventListener('pointerdown', (e) => {
-        const pt = getDrawPoint(e, dCanvas);
-        if (canvasTool === 'select') {
-          const hit = hitTestStroke(pt.x, pt.y);
-          if (hit) {
-            e.stopPropagation();
-            selectedCanvasId = null;
-            selectedStrokeId = hit.id;
-            draggingStroke = hit;
-            strokeDragStart = pt;
-            saveDrawHistory();
+          if (['line', 'circle', 'ellipse'].includes(currentStroke.tool)) {
+            const s = currentStroke;
+            const cx = s.tool === 'circle' ? s.x1 : (s.x1 + s.x2) / 2;
+            const cy = s.tool === 'circle' ? s.y1 : (s.y1 + s.y2) / 2;
+            const w = Math.max(40, Math.abs(s.x2 - s.x1) * (s.tool === 'circle' ? 2 : 1));
+            const h = Math.max(40, Math.abs(s.y2 - s.y1) * (s.tool === 'circle' ? 2 : 1));
+            const uid = 'sh_' + Date.now();
+            let svg = '';
+            if (s.tool === 'circle') svg = `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="34" fill="none" stroke="${s.color}" stroke-width="${s.size}"/></svg>`;
+            if (s.tool === 'ellipse') svg = `<svg viewBox="0 0 80 80" class="w-full h-full"><ellipse cx="40" cy="40" rx="36" ry="24" fill="none" stroke="${s.color}" stroke-width="${s.size}"/></svg>`;
+            if (s.tool === 'line') svg = `<svg viewBox="0 0 80 80" class="w-full h-full"><line x1="8" y1="40" x2="72" y2="40" stroke="${s.color}" stroke-width="${s.size}" stroke-linecap="round"/></svg>`;
+            canvasItems.push({ uid, svg, x: cx, y: cy, rotation: 0, scaleX: w / 80, scaleY: h / 80, flipX: 1, z: canvasItems.length + 1 });
+            selectedCanvasId = uid;
+            selectedCanvasIds = [uid];
+            currentStroke = null;
+            setCanvasTool('select');
             renderCanvasItems();
             renderDrawCanvas();
-          } else if (selectedStrokeId) {
-            selectedStrokeId = null;
+          } else {
+            drawStrokes.push(currentStroke);
+            currentStroke = null;
             renderDrawCanvas();
           }
-          return;
         }
-        e.preventDefault();
-        if (!dCanvas.width || !dCanvas.height) resizeDrawCanvas();
-        saveDrawHistory();
-        isDrawing = true;
-        shapeStart = pt;
-        selectedCanvasId = null;
-        renderCanvasItems();
-        if (canvasTool === 'eraser') {
-          currentStroke = {
-            id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-            type: 'eraser',
-            width: Math.max(14, penWidth * 3),
-            points: [pt]
-          };
-        } else if (canvasTool === 'pen') {
-          currentStroke = {
-            id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-            type: 'pen',
-            color: penColor,
-            width: penWidth,
-            points: [pt]
-          };
-        } else {
-          currentStroke = {
-            id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-            type: canvasTool,
-            color: penColor,
-            width: penWidth,
-            x1: pt.x, y1: pt.y,
-            x2: pt.x, y2: pt.y
-          };
-        }
-        renderDrawCanvas();
       });
-
-      dCanvas.addEventListener('pointermove', (e) => {
-        if (!isDrawing || !currentStroke) return;
-        const pt = getDrawPoint(e, dCanvas);
-        if (currentStroke.type === 'eraser' || currentStroke.type === 'pen') {
-          currentStroke.points.push(pt);
-        } else {
-          currentStroke.x2 = pt.x;
-          currentStroke.y2 = pt.y;
-        }
-        renderDrawCanvas();
-      });
-    }
-
-    function saveDrawHistory() {
-      saveCanvasState();
-    }
-
-    function saveCanvasState() {
-      canvasHistory.push({
-        items: JSON.parse(JSON.stringify(canvasItems)),
-        strokes: JSON.parse(JSON.stringify(drawStrokes))
-      });
-      if (canvasHistory.length > 50) canvasHistory.shift();
-    }
-
-    function undoDrawing() {
-      if (!canvasHistory.length) {
-        if (drawStrokes.length) {
-          drawStrokes.pop();
-          selectedStrokeId = null;
-          renderDrawCanvas();
-          showToast('已清除上一步筆跡');
-        } else if (canvasItems.length) {
-          canvasItems.pop();
-          selectedCanvasId = null;
-          renderCanvasItems();
-          showToast('已復原上一步元素');
-        } else {
-          showToast('沒有可復原的動作');
-        }
-        return;
-      }
-      const prev = canvasHistory.pop();
-      canvasItems = prev.items || [];
-      drawStrokes = prev.strokes || [];
-      if (selectedCanvasId && !canvasItems.some(i => i.uid === selectedCanvasId)) selectedCanvasId = null;
-      if (selectedStrokeId && !drawStrokes.some(s => s.id === selectedStrokeId)) selectedStrokeId = null;
-      renderCanvasItems();
-      renderDrawCanvas();
-      showToast('已復原上一步');
-    }
-
-    function moveStrokeBy(s, dx, dy) {
-      if (s.type === 'pen' || s.type === 'eraser') {
-        s.points.forEach(p => { p.x += dx; p.y += dy; });
-      } else {
-        s.x1 += dx; s.y1 += dy;
-        s.x2 += dx; s.y2 += dy;
-      }
-    }
-
-    function getStrokeBounds(s) {
-      if (s.type === 'pen' || s.type === 'eraser') {
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        s.points.forEach(p => {
-          if (p.x < minX) minX = p.x;
-          if (p.y < minY) minY = p.y;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y > maxY) maxY = p.y;
-        });
-        const pad = Math.max(8, (s.width || 4) / 2);
-        return { x: minX - pad, y: minY - pad, w: (maxX - minX) + pad * 2, h: (maxY - minY) + pad * 2 };
-      }
-      if (s.type === 'circle') {
-        const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
-        return { x: s.x1 - r - 6, y: s.y1 - r - 6, w: (r + 6) * 2, h: (r + 6) * 2 };
-      }
-      const minX = Math.min(s.x1, s.x2);
-      const minY = Math.min(s.y1, s.y2);
-      const maxX = Math.max(s.x1, s.x2);
-      const maxY = Math.max(s.y1, s.y2);
-      return { x: minX - 8, y: minY - 8, w: (maxX - minX) + 16, h: (maxY - minY) + 16 };
-    }
-
-    function hitTestStroke(x, y) {
-      for (let i = drawStrokes.length - 1; i >= 0; i--) {
-        const s = drawStrokes[i];
-        if (s.type === 'eraser') continue;
-        const b = getStrokeBounds(s);
-        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return s;
-      }
-      return null;
-    }
-
-    function drawSingleStroke(ctx, s) {
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      if (s.type === 'eraser') {
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        s.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.stroke();
-      } else if (s.type === 'pen') {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        s.points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.stroke();
-      } else if (s.type === 'line') {
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        ctx.moveTo(s.x1, s.y1);
-        ctx.lineTo(s.x2, s.y2);
-        ctx.stroke();
-      } else if (s.type === 'circle') {
-        const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
-        ctx.strokeStyle = s.color;
-        ctx.fillStyle = `${s.color}18`;
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        ctx.arc(s.x1, s.y1, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else if (s.type === 'ellipse') {
-        const rx = Math.abs(s.x2 - s.x1) || 1;
-        const ry = Math.abs(s.y2 - s.y1) || 1;
-        const cx = (s.x1 + s.x2) / 2;
-        const cy = (s.y1 + s.y2) / 2;
-        ctx.strokeStyle = s.color;
-        ctx.fillStyle = `${s.color}18`;
-        ctx.lineWidth = s.width;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function renderDrawCanvas() {
-      const dCanvas = document.getElementById('drawCanvas');
-      if (!dCanvas || !drawCtx) return;
-      drawCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
-      drawStrokes.forEach(s => drawSingleStroke(drawCtx, s));
-      if (currentStroke) drawSingleStroke(drawCtx, currentStroke);
-      if (selectedStrokeId && canvasTool === 'select') {
-        const sel = drawStrokes.find(s => s.id === selectedStrokeId);
-        if (sel) {
-          const b = getStrokeBounds(sel);
-          drawCtx.save();
-          drawCtx.strokeStyle = '#C97B59';
-          drawCtx.lineWidth = 2;
-          drawCtx.setLineDash([5, 4]);
-          drawCtx.strokeRect(b.x, b.y, b.w, b.h);
-          drawCtx.restore();
-        }
-      }
-    }
-
-    function resizeDrawCanvas() {
-      const board = document.getElementById('canvasBoard');
-      const dCanvas = document.getElementById('drawCanvas');
-      if (!board || !dCanvas) return;
-      const w = board.clientWidth || 600;
-      const h = board.clientHeight || 460;
-      if (dCanvas.width === w && dCanvas.height === h) return;
-      dCanvas.width = w;
-      dCanvas.height = h;
-      drawCtx = dCanvas.getContext('2d');
-      renderDrawCanvas();
-    }
-
-    function setPenColor(color) {
-      penColor = color;
-      document.querySelectorAll('.pen-color-btn').forEach(btn => {
-        const active = btn.dataset.color.toLowerCase() === color.toLowerCase();
-        btn.classList.toggle('ring-2', active);
-        btn.classList.toggle('ring-offset-1', active);
-        btn.classList.toggle('ring-slateInk', active);
-      });
-    }
-
-    function setPenWidth(val) {
-      penWidth = Math.max(1, Math.min(24, Number(val) || 4));
-      const lbl = document.getElementById('penWidthLabel');
-      if (lbl) lbl.textContent = `${penWidth}px`;
-    }
-
-    function setCanvasTool(tool) {
-      canvasTool = tool;
-      const dCanvas = document.getElementById('drawCanvas');
-      dCanvas.style.pointerEvents = tool === 'select' ? 'none' : 'auto';
-      renderDrawCanvas();
-      ['select', 'pen', 'line', 'circle', 'ellipse', 'eraser'].forEach(t => {
-        const btn = document.getElementById(`tool${t[0].toUpperCase() + t.slice(1)}Btn`);
-        if (btn) btn.className = `px-2.5 py-1.5 rounded-lg border transition ${tool === t ? 'bg-slateInk text-white border-slateInk' : 'bg-white border-clay hover:bg-warm'}`;
-      });
-    }
-
-    function getSelected() { return canvasItems.find(i => i.uid === selectedCanvasId); }
-    function setOrientationSelected(dir) { const it = getSelected(); if (it) { it.rotation = dir === 'vertical' ? 90 : 0; renderCanvasItems(); } }
-    function rotateSelected() { const it = getSelected(); if (it) { it.rotation = (it.rotation + 45) % 360; renderCanvasItems(); } }
-    function flipSelected() { const it = getSelected(); if (it) { it.flipX = (it.flipX ?? 1) * -1; renderCanvasItems(); } }
-    function scaleSelected(delta) {
-      const it = getSelected();
-      if (it) {
-        it.scaleX = Math.max(0.35, Math.min(3.5, Number(((it.scaleX ?? 1) + delta).toFixed(2))));
-        it.scaleY = Math.max(0.35, Math.min(3.5, Number(((it.scaleY ?? 1) + delta).toFixed(2))));
-        renderCanvasItems();
-      }
-    }
-    function scaleAxisSelected(axis, delta) {
-      const it = getSelected();
-      if (!it) return;
-      if (axis === 'x') it.scaleX = Math.max(0.35, Math.min(3.5, Number(((it.scaleX ?? 1) + delta).toFixed(2))));
-      if (axis === 'y') it.scaleY = Math.max(0.35, Math.min(3.5, Number(((it.scaleY ?? 1) + delta).toFixed(2))));
-      renderCanvasItems();
-    }
-    function setLevelSelected(lvl) { const it = getSelected(); if (it) { it.level = lvl; renderCanvasItems(); } }
-    function layerSelected(dir) { const it = getSelected(); if (it) { it.z += dir === 'up' ? 1 : -1; renderCanvasItems(); } }
-    function duplicateSelected() {
-      const it = getSelected();
-      if (!it) return;
-      const copy = { ...it, uid: `ci-${Date.now()}`, x: it.x + 24, y: it.y + 24, z: canvasItems.length + 1 };
-      canvasItems.push(copy);
-      selectedCanvasId = copy.uid;
-      renderCanvasItems();
-    }
-    function deleteSelected() {
-      if (selectedStrokeId) {
-        saveCanvasState();
-        drawStrokes = drawStrokes.filter(s => s.id !== selectedStrokeId);
-        selectedStrokeId = null;
-        renderDrawCanvas();
-        return;
-      }
-      if (selectedCanvasId) {
-        saveCanvasState();
-        canvasItems = canvasItems.filter(i => i.uid !== selectedCanvasId);
-        selectedCanvasId = null;
-        renderCanvasItems();
-      }
-    }
-    function clearDrawing() {
-      if (drawStrokes.length) saveCanvasState();
-      drawStrokes = [];
-      selectedStrokeId = null;
-      renderDrawCanvas();
-    }
-    function clearCanvasAll() {
-      if (canvasItems.length || drawStrokes.length) saveCanvasState();
-      canvasItems = [];
-      selectedCanvasId = null;
-      drawStrokes = [];
-      selectedStrokeId = null;
-      renderCanvasItems();
-      renderDrawCanvas();
-    }
-
-    function convertShapeToCanvasItem(s) {
-      let cx = 0, cy = 0, w = 80, h = 80, svg = '', name = '圖形';
-      const sw = Math.max(2, s.width || 4);
-      const col = s.color || '#C97B59';
-      if (s.type === 'circle') {
-        const r = Math.max(12, Math.hypot(s.x2 - s.x1, s.y2 - s.y1));
-        cx = s.x1; cy = s.y1; w = r * 2; h = r * 2; name = '圓形';
-        svg = `<svg viewBox="0 0 ${w + sw * 2} ${h + sw * 2}" class="w-full h-full"><circle cx="${r + sw}" cy="${r + sw}" r="${r}" fill="${col}18" stroke="${col}" stroke-width="${sw}"/></svg>`;
-      } else if (s.type === 'ellipse') {
-        const rx = Math.max(12, Math.abs(s.x2 - s.x1));
-        const ry = Math.max(12, Math.abs(s.y2 - s.y1));
-        cx = (s.x1 + s.x2) / 2; cy = (s.y1 + s.y2) / 2; w = rx * 2; h = ry * 2; name = '橢圓形';
-        svg = `<svg viewBox="0 0 ${w + sw * 2} ${h + sw * 2}" class="w-full h-full"><ellipse cx="${rx + sw}" cy="${ry + sw}" rx="${rx}" ry="${ry}" fill="${col}18" stroke="${col}" stroke-width="${sw}"/></svg>`;
-      } else if (s.type === 'line') {
-        const minX = Math.min(s.x1, s.x2), minY = Math.min(s.y1, s.y2);
-        const maxX = Math.max(s.x1, s.x2), maxY = Math.max(s.y1, s.y2);
-        w = Math.max(20, maxX - minX); h = Math.max(20, maxY - minY);
-        cx = (s.x1 + s.x2) / 2; cy = (s.y1 + s.y2) / 2; name = '線條';
-        const lx1 = s.x1 - minX + sw, ly1 = s.y1 - minY + sw;
-        const lx2 = s.x2 - minX + sw, ly2 = s.y2 - minY + sw;
-        svg = `<svg viewBox="0 0 ${w + sw * 2} ${h + sw * 2}" class="w-full h-full"><line x1="${lx1}" y1="${ly1}" x2="${lx2}" y2="${ly2}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/></svg>`;
-      }
-      const obj = {
-        uid: `ci-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        itemId: s.type,
-        name,
-        photo: '',
-        svg,
-        x: cx,
-        y: cy,
-        scaleX: Math.max(0.5, Number((w / 80).toFixed(2))),
-        scaleY: Math.max(0.5, Number((h / 80).toFixed(2))),
-        rotation: 0,
-        flipX: 1,
-        level: 1,
-        z: canvasItems.length + 1
-      };
-      canvasItems.push(obj);
-      selectedCanvasId = obj.uid;
-      renderCanvasItems();
-      showToast(`已建立可拖曳「${name}」物件`);
     }
 
     async function renderCanvasSnapshotDataURL() {
       const board = document.getElementById('canvasBoard');
+      const dCanvas = document.getElementById('drawCanvas');
       const out = document.createElement('canvas');
-      out.width = board.clientWidth || 700;
-      out.height = board.clientHeight || 460;
+      out.width = board.clientWidth || 800;
+      out.height = board.clientHeight || 420;
       const ctx = out.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = '#FCF9F4';
       ctx.fillRect(0, 0, out.width, out.height);
 
       const sorted = [...canvasItems].sort((a, b) => a.z - b.z);
       for (const it of sorted) {
-        await new Promise((resolve) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            ctx.save();
-            ctx.translate(it.x, it.y);
-            ctx.rotate(((it.rotation || 0) * Math.PI) / 180);
-            ctx.scale((it.scaleX ?? 1) * (it.flipX ?? 1), it.scaleY ?? 1);
-            ctx.drawImage(img, -40, -40, 80, 80);
-            ctx.restore();
-            resolve();
-          };
-          img.onerror = () => resolve();
-          if (it.photo) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate((it.rotation || 0) * Math.PI / 180);
+        ctx.scale((it.scaleX ?? 1) * (it.flipX ?? 1), it.scaleY ?? 1);
+        if (it.isText) {
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillRect(-52, -16, 104, 32);
+          ctx.strokeStyle = '#F59E0B';
+          ctx.strokeRect(-52, -16, 104, 32);
+          ctx.fillStyle = '#78350F';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(it.text || '', 0, 0);
+        } else if (it.photo) {
+          await new Promise(res => {
+            const img = new Image();
+            img.onload = () => { ctx.drawImage(img, -40, -40, 80, 80); res(); };
+            img.onerror = res;
             img.src = it.photo;
-          } else {
-            let svgText = it.svg || '';
-            if (!svgText.includes('xmlns=')) svgText = svgText.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
-            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
-          }
-        });
+          });
+        } else if (it.svg && it.svg.startsWith('<svg')) {
+          const blob = new Blob([it.svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          await new Promise(res => {
+            const img = new Image();
+            img.onload = () => { ctx.drawImage(img, -40, -40, 80, 80); URL.revokeObjectURL(url); res(); };
+            img.onerror = () => { URL.revokeObjectURL(url); res(); };
+            img.src = url;
+          });
+        }
+        ctx.restore();
       }
-
-      const d = document.getElementById('drawCanvas');
-      if (d) ctx.drawImage(d, 0, 0);
+      if (dCanvas) ctx.drawImage(dCanvas, 0, 0);
       return out.toDataURL('image/png');
     }
 
@@ -2035,117 +1375,73 @@
       const url = await renderCanvasSnapshotDataURL();
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sensory-setting-${Date.now()}.png`;
+      a.download = `sensory_setup_${Date.now()}.png`;
       a.click();
-      showToast('已下載畫布平面圖');
+      showToast('已下載感統擺放圖');
     }
 
     async function saveCanvasAsActivity() {
       const url = await renderCanvasSnapshotDataURL();
-      const act = {
-        id: `sensory-${Date.now()}`,
-        title: `感統擺放設計 ${new Date().toLocaleDateString('zh-TW')}`,
+      state.activities.unshift({
+        id: 'act_sc_' + Date.now(),
+        title: `感統擺放配置 (${new Date().toLocaleDateString()})`,
         domain: 'sensory',
-        subcat: '動作計畫',
-        age: '3-6歲',
-        goal: `包含器材：${canvasItems.map(i => i.name).join('、') || '自由動線'}`,
-        tags: ['感統', 'Setting'],
-        photos: [{ data: url, caption: '感統畫布平面圖' }],
+        subcat: state.categories.sensory?.[0] || '',
+        age: '',
+        tags: ['感統畫布', '擺放圖'],
+        goal: '由感統擺放器自動儲存的配置縮圖。',
+        photos: [{ data: url, caption: '畫布擺放配置' }],
         variants: []
-      };
-      activities.unshift(act);
-      saveStorage();
-      showToast('已儲存為感統活動卡片');
-      setSensoryMode('gallery');
-      renderContent();
+      });
+      persistState();
+      renderActivities();
+      showToast('已儲存為感統活動卡片！');
     }
 
-    function openSyncModal() {
-      const txt = document.getElementById('syncModalStatusText');
-      if (cloudReady && currentUser) {
-        txt.textContent = `☁️ 雲端跨裝置即時同步中！目前共 ${activities.length} 筆活動、${customItems.length} 項自訂器材（私密／無痕瀏覽與手機電腦皆可即時自動儲存）。`;
-      } else if (!storageAvailable) {
-        txt.textContent = '目前瀏覽器處於無痕或儲存受限模式，建議立即匯出 JSON 備份。';
-      } else {
-        txt.textContent = `目前共 ${activities.length} 筆活動、${customItems.length} 項自訂器材，已自動儲存在本機瀏覽器。`;
-      }
-      document.getElementById('syncModal').classList.remove('hidden');
-    }
-
-    function closeSyncModal() {
-      document.getElementById('syncModal').classList.add('hidden');
-    }
-
-    function exportData() {
-      const payload = { activities, customCategories, customItems, uiPrefs, exportedAt: new Date().toISOString() };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+    // --- 備份還原 ---
+    function openBackupModal() { document.getElementById('backupModal').classList.remove('hidden'); }
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `therapy-toy-map-backup-${Date.now()}.json`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `therapy_toy_map_backup_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
-      URL.revokeObjectURL(url);
-      showToast('已匯出 JSON 備份');
+      showToast('已匯出 JSON 備份檔');
     }
-
-    function importData(e) {
-      const f = e.target.files[0];
+    function importBackupJSON(e) {
+      const f = e.target.files?.[0];
       if (!f) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
+      const r = new FileReader();
+      r.onload = (ev) => {
         try {
           const data = JSON.parse(ev.target.result);
-          if (Array.isArray(data.activities)) activities = data.activities;
-          if (data.customCategories) customCategories = { ...DEFAULT_CATEGORIES, ...data.customCategories };
-          if (Array.isArray(data.customItems)) customItems = data.customItems;
-          if (data.uiPrefs) uiPrefs = { ...uiPrefs, ...data.uiPrefs };
-          saveStorage();
-          updatePrefsUI();
-          renderSubcategories();
+          state = { ...state, ...data };
+          persistState();
+          renderDomainTabs();
+          renderSubcatChips();
           renderPalette();
-          renderContent();
-          showToast('匯入備份成功');
-        } catch {
-          showToast('JSON 檔案格式錯誤');
+          renderActivities();
+          document.getElementById('backupModal').classList.add('hidden');
+          showToast('已成功還原備份資料！');
+        } catch (err) {
+          showToast('備份檔格式錯誤');
         }
       };
-      reader.readAsText(f);
-      e.target.value = '';
+      r.readAsText(f);
     }
 
-    function resetDemoData() {
-      activities = JSON.parse(JSON.stringify(DEMO_ACTIVITIES));
-      customCategories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-      customItems = [];
-      saveStorage();
-      renderSubcategories();
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderDomainTabs();
+      renderSubcatChips();
+      renderSensoryCanvasVisibility();
+      updateViewButtons();
       renderPalette();
-      renderContent();
-      closeSyncModal();
-      showToast('已重設為預設示範資料');
-    }
-
-    Object.assign(window, {
-      switchDomain, selectSubcat, setSensoryMode, setViewMode, setIconSize,
-      clearSearch, filterByTag, clearTagFilter, renderContent, toggleCardVariants,
-      openLightbox, closeLightbox, openDetailModal, closeDetailModal,
-      openActivityModal, closeActivityModal, populateSubcatSelect,
-      handlePhotoUpload, renderPhotosEditor, addVariantRow, handleVariantSettingPhoto,
-      renderVariantsEditor, saveActivity, deleteActivity,
-      openCategoryModal, closeCategoryModal, switchCatManagerTab, renderCategoryManagerList,
-      renderDomainManagerList, addDomain, renameDomain, deleteDomain,
-      addSubcategory, renameSubcategory, deleteSubcategory,
-      openCustomItemModal, closeCustomItemModal, switchCustomItemTab,
-      handleCustomItemPhoto, saveCustomItem, renamePaletteItem, deletePaletteItem,
-      addItemToCanvas, addTextNoteToCanvas, editTextNoteItem, recolorSelectedItem, onItemPointerDown, onRotateHandleDown, onResizeHandleDown, setOrientationSelected, rotateSelected, flipSelected,
-      scaleSelected, scaleAxisSelected, setLevelSelected, layerSelected, duplicateSelected, deleteSelected,
-      setCanvasTool, setPenColor, setPenWidth, undoDrawing, clearDrawing, clearCanvasAll, downloadCanvasPNG, saveCanvasAsActivity,
-      openSyncModal, closeSyncModal, exportData, importData, resetDemoData,
-      get tempPhotos() { return tempPhotos; },
-      get tempVariants() { return tempVariants; }
+      renderActivities();
+      resizeDrawCanvas();
+      bindCanvasEvents();
+      window.addEventListener('resize', resizeDrawCanvas);
     });
-
-    window.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
