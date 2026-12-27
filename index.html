@@ -147,10 +147,11 @@
         <!-- 物件操作 -->
         <div class="flex items-center gap-1 flex-wrap">
           <button type="button" onclick="addTextNoteToCanvas()" class="px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100">📝 文字備註</button>
-          <button type="button" onclick="setOrientationSelected('horizontal')" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">↔ 水平</button>
-          <button type="button" onclick="setOrientationSelected('vertical')" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">↕ 垂直</button>
-          <button type="button" onclick="bringLayerSelected(1)" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">上層</button>
-          <button type="button" onclick="bringLayerSelected(-1)" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">下層</button>
+          <button type="button" onclick="duplicateSelected()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="複製選取的器材">📋 複製</button>
+          <button type="button" onclick="setOrientationSelected('horizontal')" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="水平放置">↔ 水平</button>
+          <button type="button" onclick="setOrientationSelected('vertical')" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="垂直放置">↕ 垂直</button>
+          <button type="button" onclick="bringLayerSelected(1)" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="往上一層疊放">上層</button>
+          <button type="button" onclick="bringLayerSelected(-1)" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="往下一層疊放">下層</button>
           <button type="button" onclick="flipSelected()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm">⇄ 翻轉</button>
           <button type="button" onclick="undoCanvasAction()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="回復上一步">↩ 上一步</button>
           <button type="button" onclick="redoCanvasAction()" class="px-2 py-1.5 rounded-lg bg-white border border-clay hover:bg-warm" title="恢復下一步">↪ 下一步</button>
@@ -367,12 +368,18 @@
 
     const BUILTIN_ITEMS = [
       { id: 'roller_hollow', name: '空心滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="20" width="60" height="40" rx="12" fill="#C97B53"/><ellipse cx="18" cy="40" rx="8" ry="18" fill="#F2EAE0" stroke="#92400E" stroke-width="2"/><ellipse cx="18" cy="40" rx="4" ry="9" fill="none" stroke="#3A322C" stroke-dasharray="2 2"/></svg>` },
+      { id: 'roller_blue_long', name: '藍色長滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="4" y="26" width="72" height="28" rx="10" fill="#2563EB"/><ellipse cx="12" cy="40" rx="6" ry="13" fill="#60A5FA" stroke="#1E40AF" stroke-width="2"/><line x1="20" y1="30" x2="66" y2="30" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'roller_red', name: '紅色滾筒', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="22" width="60" height="36" rx="12" fill="#DC2626"/><ellipse cx="18" cy="40" rx="7" ry="16" fill="#F87171" stroke="#991B1B" stroke-width="2"/><line x1="26" y1="28" x2="60" y2="28" stroke="#FCA5A5" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'wedge', name: '楔形墊(Wedge)', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="8,62 72,62 72,22" fill="#F59E0B" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/><line x1="16" y1="58" x2="68" y2="28" stroke="#FEF3C7" stroke-width="2"/></svg>` },
+      { id: 'inclined_board', name: '長板子/傾斜板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="8,54 70,22 74,30 12,62" fill="#D97706" stroke="#78350F" stroke-width="2"/><line x1="14" y1="56" x2="68" y2="28" stroke="#FDE68A" stroke-width="2"/></svg>` },
+      { id: 'cubes_multi', name: '正方體', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="18" y="18" width="44" height="44" rx="6" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/><rect x="24" y="24" width="32" height="10" rx="3" fill="#93C5FD" fill-opacity="0.45"/></svg>` },
+      { id: 'small_blocks', name: '小積木', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="26" y="26" width="28" height="28" rx="4" fill="#10B981" stroke="#065F46" stroke-width="2"/><rect x="31" y="31" width="18" height="6" rx="2" fill="#6EE7B7" fill-opacity="0.5"/></svg>` },
       { id: 'tire', name: '輪胎', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="28" fill="#3A322C"/><circle cx="40" cy="40" r="14" fill="#FAF6F0"/></svg>` },
       { id: 'balance_board', name: '平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M10 38 Q40 52 70 38 L70 46 Q40 60 10 46 Z" fill="#C97B53"/><rect x="14" y="34" width="52" height="6" rx="3" fill="#6B8E78"/></svg>` },
       { id: 'river_stone', name: '感統河石', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><polygon points="40,12 66,30 58,64 22,64 14,30" fill="#3B82F6"/><polygon points="40,22 54,34 48,54 32,54 26,34" fill="#93C5FD"/></svg>` },
       { id: 'river_path', name: '河道平衡板', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M8 46 Q24 22 40 42 T72 34" fill="none" stroke="#2563EB" stroke-width="14" stroke-linecap="round"/><path d="M8 46 Q24 22 40 42 T72 34" fill="none" stroke="#93C5FD" stroke-width="4" stroke-linecap="round"/></svg>` },
       { id: 'big_mat', name: '大正方形軟墊', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="10" y="10" width="60" height="60" rx="8" fill="#6B8E78" stroke="#3A322C" stroke-width="2"/><rect x="18" y="18" width="44" height="44" rx="4" fill="#86EFAC" fill-opacity="0.4"/></svg>` },
-      { id: 'trampoline', name: '彈簧床', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="30" fill="#3A322C" stroke="#C97B53" stroke-width="5"/><circle cx="40" cy="40" r="22" fill="#4B5563" stroke="#E5E7EB" stroke-dasharray="3 3"/></svg>` },
+      { id: 'trampoline', name: '彈簧床', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="16" y="40" width="6" height="24" rx="2" fill="#3A322C"/><rect x="58" y="40" width="6" height="24" rx="2" fill="#3A322C"/><rect x="37" y="44" width="6" height="22" rx="2" fill="#3A322C"/><ellipse cx="40" cy="34" rx="30" ry="12" fill="#4B5563" stroke="#C97B53" stroke-width="4"/><ellipse cx="40" cy="34" rx="20" ry="7" fill="none" stroke="#E5E7EB" stroke-dasharray="3 3"/></svg>` },
       { id: 'ball_big', name: '大球', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="28" fill="#EF4444"/><ellipse cx="30" cy="28" rx="9" ry="5" fill="#FCA5A5" transform="rotate(-25 30 28)"/></svg>` },
       { id: 'ball_small', name: '小球', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="40" r="14" fill="#EAB308"/><circle cx="36" cy="35" r="4" fill="#FEF08A"/></svg>` },
       { id: 'arc_ring', name: '空心圓弧環', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M14 54 A26 26 0 0 1 66 54" fill="none" stroke="#6B8E78" stroke-width="10" stroke-linecap="round"/></svg>` },
@@ -1155,6 +1162,27 @@
       saveCanvasState();
       it.svg = it.svg.replace(/fill="(?!none|#FAF6F0|#F2EAE0|#fff)[^"]+"/g, `fill="${color}"`);
       renderCanvasItems();
+    }
+    function duplicateSelected() {
+      const targetIds = selectedCanvasIds.length > 0 ? selectedCanvasIds : (selectedCanvasId ? [selectedCanvasId] : []);
+      if (!targetIds.length) { showToast('請先點選要複製的器材'); return; }
+      saveCanvasState();
+      const newIds = [];
+      targetIds.forEach(id => {
+        const it = canvasItems.find(i => i.uid === id);
+        if (!it) return;
+        const copy = JSON.parse(JSON.stringify(it));
+        copy.uid = 'u_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        copy.x += 24;
+        copy.y += 24;
+        copy.z = Math.max(...canvasItems.map(c => c.z || 1), 1) + 1;
+        canvasItems.push(copy);
+        newIds.push(copy.uid);
+      });
+      selectedCanvasIds = newIds;
+      selectedCanvasId = newIds[newIds.length - 1] || null;
+      renderCanvasItems();
+      showToast('已複製選取器材');
     }
     function deleteSelected() {
       if (selectedCanvasIds.length > 1) {
